@@ -6,44 +6,46 @@
 
 [中文说明](README_zh.md) | English | [Changelog](CHANGELOG.md)
 
-`lipro-hass` lets Home Assistant control Lipro lights, curtains, fans, outlets, sensors, and other supported devices through the Lipro cloud service.
+`lipro-hass` integrates Lipro smart home devices into Home Assistant through the Lipro cloud service, supporting lights, curtains, fans, switches, outlets, bathroom heaters, sensors, and firmware updates.
 
-Minimum supported Home Assistant version: `2026.10.4`
+- **Minimum Home Assistant version:** `2026.10.4`
+- **Integration version:** `1.0.4`
 
-## ✨ What You Get
+## Features
 
-- Automatic device sync from the Lipro app
-- MQTT real-time updates with polling fallback
-- Support for lights, covers, switches, fans, bathroom heaters, sensors, and firmware updates
-- Blueprint examples for common automations
-- Diagnostics export for troubleshooting
+- **Automatic Device Sync:** Discovers and syncs devices already paired in the Lipro app, with optional cloud-room to Home Assistant area mapping.
+- **Real-Time Updates:** Uses MQTT push for instant state updates, with cloud polling as a reliable fallback.
+- **Broad Device Coverage:** Supports lights, covers, switches, fans, bathroom heaters, binary sensors, power/energy sensors, preset selects, and OTA firmware updates.
+- **Ready-to-Use Blueprints:** Includes automation blueprints for motion-activated lighting and device offline alerts.
+- **Built-In Diagnostics:** Exports automatically redacted Home Assistant diagnostics for safe troubleshooting.
 
-## 🔌 Supported Platforms
+## Supported Platforms
 
-| Platform | Main use |
+| Platform | Capabilities |
 | --- | --- |
-| `light` | on/off, brightness, color temperature |
-| `cover` | open/close, stop, position |
-| `switch` | on/off |
-| `fan` | on/off, speed, preset |
-| `climate` | bathroom heater controls |
-| `binary_sensor` | motion, door/window, connectivity, low battery |
-| `sensor` | power, energy, battery, Wi-Fi signal |
-| `select` | preset-style options such as wind direction |
-| `update` | firmware update entities |
+| `light` | On/off, brightness, color temperature |
+| `cover` | Open/close, stop, position |
+| `switch` | On/off, outlet control, panel/lighting feature toggles |
+| `fan` | On/off, speed, preset modes |
+| `climate` | Bathroom heater modes and presets |
+| `binary_sensor` | Motion, door/window, light level, connectivity, low battery |
+| `sensor` | Power, energy, battery level, Wi-Fi signal |
+| `select` | Wind direction, heater light, color temperature presets |
+| `update` | Firmware version detection and OTA updates |
 
-## 🚀 Installation
+## Installation
 
-Recommended: install through HACS as a custom repository.
+### Option 1: HACS (Recommended)
 
-1. Open HACS.
-2. Go to `Integrations`.
-3. Add this repository as a custom repository:
-   `https://github.com/Exlany/lipro-hass`
-4. Search for `Lipro Smart Home` and install it.
+1. Open **HACS** in Home Assistant and go to **Integrations**.
+2. Click the top-right menu (`⋮`) → **Custom repositories**.
+3. Add `https://github.com/Exlany/lipro-hass` with category **Integration**.
+4. Search for **Lipro Smart Home** and install it.
 5. Restart Home Assistant.
 
-One-click installer (recommended, auto latest release):
+### Option 2: One-Click Install Script
+
+Automatically installs the latest tagged release:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
@@ -55,96 +57,86 @@ If `curl` is unavailable:
 wget -qO- https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh | bash
 ```
 
-Manual installation:
-
-1. Download the latest release zip from GitHub Releases.
-2. Extract it.
-3. Copy `custom_components/lipro` into your Home Assistant `config/custom_components/` directory.
-4. Restart Home Assistant.
-
-For a reproducible install, pin a release tag:
+To install a specific release tag:
 
 ```bash
-ARCHIVE_TAG=vX.Y.Z bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
+ARCHIVE_TAG=v1.0.4 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
 ```
 
-## ⚙️ Configuration
+### Option 3: Manual Installation
 
-After restart:
+1. Download the latest release `.zip` from [GitHub Releases](https://github.com/Exlany/lipro-hass/releases).
+2. Extract the archive and copy `custom_components/lipro` into your Home Assistant `config/custom_components/` directory.
+3. Restart Home Assistant.
 
-Click to start the integration flow directly:
+## Configuration
+
+Click the badge below to launch the setup flow directly in your Home Assistant instance:
 
 [![Open your Home Assistant instance and start setting up Lipro](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start?domain=lipro)
 
-1. Open `Settings` -> `Devices & Services`.
-2. Click `Add Integration`.
-3. Search for `Lipro`.
-4. Enter your Lipro account phone number and password.
+Or configure manually:
 
-If you change your password later, use `Reconfigure` on the integration instead of deleting it.
+1. Go to **Settings** → **Devices & Services** → **Add Integration**.
+2. Search for **Lipro Smart Home**.
+3. Enter your Lipro account phone number and password.
 
-## 🧩 Common Usage
+> **Tip:** If you change your Lipro account password later, use **Reconfigure** on the integration card instead of deleting and re-adding the integration.
 
-### 📘 Blueprints
+## Usage
 
-- Motion light:
+### Automation Blueprints
+
+- **Motion Light:**
   [![Import Motion Light Blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/Exlany/lipro-hass/main/blueprints/automation/lipro/motion_light.yaml)
-- Device offline alert:
+- **Device Offline Alert:**
   [![Import Device Offline Alert Blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/Exlany/lipro-hass/main/blueprints/automation/lipro/device_offline_alert.yaml)
 
-Manual import path:
+For manual import, copy the files from `blueprints/automation/lipro/` into your Home Assistant `config/blueprints/automation/lipro/` directory.
 
-- Copy files from `blueprints/automation/lipro/`
-- Paste them into `config/blueprints/automation/lipro/`
+### Common Services
 
-### 🛠️ Useful Services
+| Service | Purpose |
+| --- | --- |
+| `lipro.refresh_devices` | Refresh the device list after adding or removing devices in the Lipro app |
+| `lipro.get_schedules` | Query recurring weekly device schedules |
+| `lipro.add_schedule` | Create a recurring weekly device schedule |
+| `lipro.delete_schedules` | Delete device schedules by ID |
+| `lipro.send_command` | Send a raw cloud command to a device (advanced) |
 
-- `lipro.refresh_devices`: refresh the device list after adding or removing devices in the Lipro app
-- `lipro.get_schedules`: view weekly schedules
-- `lipro.add_schedule`: add a weekly schedule
-- `lipro.delete_schedules`: delete schedules by ID
+## Options
 
-## 🧪 Options
+Configure these anytime under **Settings** → **Devices & Services** → **Lipro Smart Home** → **Configure**:
 
-You can change these in the integration options:
+- **General:** Cloud polling interval (`10–300 s`), MQTT real-time updates, outlet power monitoring, and optional anonymous device/error sharing.
+- **Advanced:** Power query interval (`30–300 s`, default `300 s`), API request timeout (`10–60 s`), debug mode (diagnostics and verbose logs), auto turn-on when adjusting brightness/color temperature while off, forced cloud-room to HA area sync, command result verification, and device filters (by Home, Model, Wi-Fi SSID, or Device ID).
 
-- Update interval
-- MQTT real-time updates
-- Power monitoring for supported outlets
-- Anonymous device/error sharing
-- Power query interval
-- Request timeout
-- Debug mode for diagnostics
-- Auto turn on when adjusting brightness/color temperature while off
-- Cloud room to Home Assistant area sync
-- Device filtering by home/model/Wi-Fi SSID/device ID
+## Troubleshooting
 
-## 🩺 Troubleshooting
-
-Start with [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+See the full guide in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 Quick checks:
 
-- Device not showing up: confirm it already exists in the Lipro app, then run `lipro.refresh_devices`
-- Login failed: confirm the same phone number and password still work in the Lipro app
-- State updates are slow: keep MQTT enabled and reduce the polling interval if needed
+- **Device missing:** Confirm the device is paired in the Lipro app, then run `lipro.refresh_devices`.
+- **Login failed:** Verify your phone number and password still work in the Lipro app, then use **Reconfigure**.
+- **Slow state updates:** Keep MQTT enabled and shorten the polling interval if needed.
 
-Home Assistant diagnostics for this integration are redacted and safe to share in normal support cases.
+Home Assistant diagnostics exported by this integration are automatically redacted and safe to share in support issues.
 
-## ⚠️ Known Limitations
+## Known Limitations
 
-- This integration uses the Lipro cloud API; local control is not supported
-- Devices must already be paired in the Lipro app
-- Gateway devices do not create standalone Home Assistant entities
-- Frequent operations may hit cloud-side rate limits
-- Some device capabilities vary by model
+- Relies on the Lipro cloud API; local-only control is not supported.
+- Devices must be paired in the Lipro app before they appear in Home Assistant.
+- Gateway devices act as bridges and do not create standalone Home Assistant entities.
+- High-frequency commands may trigger cloud-side rate limits.
+- Available entities and features vary by hardware model.
 
-## 💬 Feedback
+## Support & Documentation
 
-- Usage questions and bug reports: [SUPPORT.md](SUPPORT.md)
-- Security issues: [SECURITY.md](SECURITY.md)
-- Developer documentation: [docs/README.md](docs/README.md)
+- **Questions & Bug Reports:** [SUPPORT.md](SUPPORT.md)
+- **Security Vulnerabilities:** [SECURITY.md](SECURITY.md)
+- **Developer & Architecture Docs:** [docs/README.md](docs/README.md)
 
-## 📄 Disclaimer
+## Disclaimer
 
-This project is based on reverse engineering of the Lipro cloud API and is not an official Lipro product.
+This project is an independent community integration based on reverse engineering of the Lipro cloud API and is not affiliated with or endorsed by Lipro.

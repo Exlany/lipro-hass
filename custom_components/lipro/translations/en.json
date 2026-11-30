@@ -3,19 +3,19 @@
     "step": {
       "user": {
         "title": "Lipro Account",
-        "description": "Please enter your Lipro account credentials.",
+        "description": "Enter your Lipro account credentials to connect.",
         "data": {
-          "phone": "Phone Number",
+          "phone": "Phone number",
           "password": "Password",
           "remember_password_hash": "Remember password"
         },
         "data_description": {
-          "remember_password_hash": "If enabled, store the password MD5 hash in Home Assistant storage to allow automatic re-login when refresh tokens expire. Disable to reduce local exposure; you may need to re-authenticate later."
+          "remember_password_hash": "Store the password MD5 hash in Home Assistant storage to allow automatic re-login when refresh tokens expire. Disable to minimize local credential storage; you may need to re-authenticate manually later."
         }
       },
       "reauth_confirm": {
         "title": "Re-authenticate",
-        "description": "Please enter the password for {phone}.",
+        "description": "Enter the password for {phone}.",
         "data": {
           "password": "Password"
         }
@@ -24,29 +24,29 @@
         "title": "Reconfigure Lipro",
         "description": "Update your Lipro account credentials.",
         "data": {
-          "phone": "Phone Number",
+          "phone": "Phone number",
           "password": "Password",
           "remember_password_hash": "Remember password"
         },
         "data_description": {
-          "remember_password_hash": "If enabled, store the password MD5 hash in Home Assistant storage to allow automatic re-login when refresh tokens expire. Disable to reduce local exposure; you may need to re-authenticate later."
+          "remember_password_hash": "Store the password MD5 hash in Home Assistant storage to allow automatic re-login when refresh tokens expire. Disable to minimize local credential storage; you may need to re-authenticate manually later."
         }
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect to Lipro server",
+      "cannot_connect": "Unable to connect to the Lipro server",
       "invalid_auth": "Invalid phone number or password",
-      "invalid_phone": "Invalid phone number format (must be 6-20 digits, optionally starting with +)",
-      "invalid_password": "Invalid password (must be 6-128 characters)",
-      "reauth_user_mismatch": "This account does not match the integration entry. Please re-authenticate with the same Lipro account.",
+      "invalid_phone": "Invalid phone number format (6–20 digits, optional leading +)",
+      "invalid_password": "Invalid password (must be 6–128 characters)",
+      "reauth_user_mismatch": "This account does not match the existing integration entry. Please sign in with the same Lipro account.",
       "unknown": "An unknown error occurred",
       "api_error": "Lipro API request failed",
-      "invalid_entry": "The saved integration data is invalid. Remove and re-add the integration.",
-      "invalid_response": "Lipro returned an invalid response",
+      "invalid_entry": "Saved integration data is invalid. Remove and re-add the integration.",
+      "invalid_response": "Received an invalid response from the Lipro server",
       "unexpected_error": "An unexpected internal error occurred"
     },
     "abort": {
-      "already_configured": "This account is already configured",
+      "already_configured": "This Lipro account is already configured",
       "reauth_successful": "Re-authentication successful",
       "reconfigure_successful": "Reconfiguration successful"
     }
@@ -55,58 +55,58 @@
     "step": {
       "init": {
         "title": "Lipro Options",
-        "description": "Configure Lipro integration settings.",
+        "description": "Configure general settings for the Lipro integration.",
         "data": {
-          "scan_interval": "Update interval (seconds)",
+          "scan_interval": "Polling interval (seconds)",
           "mqtt_enabled": "Enable MQTT real-time updates",
-          "enable_power_monitoring": "Enable power monitoring (outlets)",
-          "anonymous_share_enabled": "Share device info (help improve support)",
-          "anonymous_share_errors": "Share error reports",
+          "enable_power_monitoring": "Enable outlet power monitoring",
+          "anonymous_share_enabled": "Share anonymous device info",
+          "anonymous_share_errors": "Share anonymous error reports",
           "show_advanced": "Show advanced settings"
         },
         "data_description": {
-          "scan_interval": "How often to poll device status from the cloud (10-300 seconds).",
-          "mqtt_enabled": "Use MQTT for instant device state updates. Disable if you experience connection issues.",
-          "enable_power_monitoring": "Query power consumption for outlet devices. Disable to reduce API calls.",
-          "anonymous_share_enabled": "Anonymously share device information to help developers support more device types.",
-          "anonymous_share_errors": "Share anonymous error reports to help fix issues faster.",
-          "show_advanced": "Configure advanced settings like timeouts, query intervals, and debug logging."
+          "scan_interval": "How often to poll device status from the cloud (10–300 seconds).",
+          "mqtt_enabled": "Receive instant device state updates over MQTT. Disable if you experience connection issues.",
+          "enable_power_monitoring": "Query power usage for supported outlets. Disable to reduce cloud API calls.",
+          "anonymous_share_enabled": "Share anonymized device metadata to help improve support for more Lipro models.",
+          "anonymous_share_errors": "Share anonymized error reports to help identify and fix issues faster.",
+          "show_advanced": "Open advanced options for timeouts, intervals, area sync, device filters, and diagnostics."
         }
       },
       "advanced": {
         "title": "Advanced Settings",
-        "description": "These settings are for advanced users. Default values work well for most setups.",
+        "description": "Fine-tune polling, sync, filtering, and diagnostics. Default values work well for most setups.",
         "data": {
           "power_query_interval": "Power query interval (seconds)",
           "request_timeout": "API request timeout (seconds)",
           "debug_mode": "Enable debug mode (diagnostics)",
           "light_turn_on_on_adjust": "Auto turn on when adjusting brightness/color temp while off",
-          "room_area_sync_force": "Force sync HA area from cloud room",
-          "command_result_verify": "Check command result status",
-          "device_filter_home_mode": "Filter by Home (off/include/exclude)",
+          "room_area_sync_force": "Overwrite Home Assistant area from cloud room",
+          "command_result_verify": "Verify cloud command result",
+          "device_filter_home_mode": "Filter by home",
           "device_filter_home_list": "Home filter list",
-          "device_filter_model_mode": "Filter by Model (off/include/exclude)",
+          "device_filter_model_mode": "Filter by model",
           "device_filter_model_list": "Model filter list",
-          "device_filter_ssid_mode": "Filter by WiFi SSID (off/include/exclude)",
-          "device_filter_ssid_list": "WiFi SSID filter list",
-          "device_filter_did_mode": "Filter by Device ID (off/include/exclude)",
+          "device_filter_ssid_mode": "Filter by Wi-Fi SSID",
+          "device_filter_ssid_list": "Wi-Fi SSID filter list",
+          "device_filter_did_mode": "Filter by device ID",
           "device_filter_did_list": "Device ID filter list"
         },
         "data_description": {
-          "power_query_interval": "Default 300 seconds (~5 minutes). How often to query power data for outlets (30-300 seconds). Only applies when power monitoring is enabled.",
-          "request_timeout": "Timeout for API requests (10-60 seconds). Increase if you have a slow network.",
-          "debug_mode": "Capture a sanitized runtime diagnostics report with recent command traces. Enabling this also enables verbose logging.",
-          "light_turn_on_on_adjust": "If enabled, adjusting brightness or color temperature while the light is off will also turn it on. If disabled, adjustments will not turn the light on.",
-          "room_area_sync_force": "Default off (recommended): preserve user-customized HA areas and use cloud room as fallback. Turn on to always let cloud room overwrite HA area.",
-          "command_result_verify": "Default on (recommended): poll cloud-reported command result status via msgSn and return clearer failures when no clear success state is observed within the retry budget. Turn off to trust pushSuccess for lower latency.",
-          "device_filter_home_mode": "Select how to apply home filter: off/include/exclude.",
-          "device_filter_home_list": "Home or room names / home IDs. Matching is case-insensitive. Supports comma, semicolon, or newline separators.",
-          "device_filter_model_mode": "Select how to apply model filter: off/include/exclude.",
-          "device_filter_model_list": "Model identifiers (physicalModel/iotName/model/productModel). Matching is case-insensitive. Supports comma, semicolon, or newline separators.",
-          "device_filter_ssid_mode": "Select how to apply WiFi SSID filter: off/include/exclude.",
-          "device_filter_ssid_list": "WiFi SSID values. Matching is case-insensitive. Supports comma, semicolon, or newline separators.",
-          "device_filter_did_mode": "Select how to apply device ID filter: off/include/exclude.",
-          "device_filter_did_list": "Device identifiers (did/deviceDid/deviceId/iotDeviceId/serial). Matching is case-insensitive. Supports comma, semicolon, or newline separators."
+          "power_query_interval": "How often to query outlet power data (30–300 seconds, default 300). Only applies when power monitoring is enabled.",
+          "request_timeout": "Timeout for cloud API requests (10–60 seconds). Increase on slower networks.",
+          "debug_mode": "Enable verbose logging and unlock developer diagnostics reports with recent command traces.",
+          "light_turn_on_on_adjust": "When enabled, adjusting brightness or color temperature on a turned-off light will also turn it on.",
+          "room_area_sync_force": "Default off (recommended): keep manually assigned Home Assistant areas and use cloud rooms only as a fallback. Turn on to always overwrite with the cloud room.",
+          "command_result_verify": "Default on (recommended): check cloud command confirmation status for clearer error reporting. Turn off for lower latency.",
+          "device_filter_home_mode": "Choose how to filter devices by home: off, include, or exclude.",
+          "device_filter_home_list": "Home or room names / home IDs (case-insensitive; separate with commas, semicolons, or newlines).",
+          "device_filter_model_mode": "Choose how to filter devices by model: off, include, or exclude.",
+          "device_filter_model_list": "Model identifiers (physicalModel, iotName, model, or productModel; case-insensitive; separate with commas, semicolons, or newlines).",
+          "device_filter_ssid_mode": "Choose how to filter devices by Wi-Fi SSID: off, include, or exclude.",
+          "device_filter_ssid_list": "Wi-Fi SSID values (case-insensitive; separate with commas, semicolons, or newlines).",
+          "device_filter_did_mode": "Choose how to filter devices by ID: off, include, or exclude.",
+          "device_filter_did_list": "Device identifiers (did, deviceDid, deviceId, iotDeviceId, or serial; case-insensitive; separate with commas, semicolons, or newlines)."
         }
       }
     }
@@ -174,7 +174,7 @@
         "name": "Indicator LED"
       },
       "panel_memory": {
-        "name": "Power-loss Memory"
+        "name": "Power-Loss Memory"
       }
     },
     "climate": {
@@ -220,7 +220,7 @@
         "name": "Battery"
       },
       "wifi_signal": {
-        "name": "WiFi Signal"
+        "name": "Wi-Fi Signal"
       }
     },
     "select": {
@@ -257,149 +257,149 @@
   "services": {
     "send_command": {
       "name": "Send Command",
-      "description": "Send a raw command to a Lipro device. This is an advanced service for power users who want to test new commands or access features not yet supported by the integration.",
+      "description": "Send a raw cloud command to a Lipro device. Intended for advanced users testing unsupported commands or device features.",
       "fields": {
         "device_id": {
           "name": "Device ID",
-          "description": "The device serial number or mesh group ID. If not provided, the device will be determined from the target entity."
+          "description": "Device serial number or Mesh group ID. If omitted, inferred from the target entity."
         },
         "command": {
           "name": "Command",
-          "description": "The command to send to the device."
+          "description": "Command identifier to send to the device."
         },
         "properties": {
           "name": "Properties",
-          "description": "Optional list of property key-value pairs to send with the command."
+          "description": "Optional list of key-value property objects to include with the command."
         }
       }
     },
     "get_schedules": {
       "name": "Get Schedules",
-      "description": "Get recurring weekly schedules for a device. Weekdays use 1=Monday through 7=Sunday. For mesh groups, reads use BLE gateway/member candidates only; real-device retests show standard schedule/get.do may return empty success for the group ID and may also echo shadow rows with non-reusable IDs for member IoT IDs, so it is not treated as a reliable mesh fallback.",
+      "description": "Query recurring weekly schedules for a device (1 = Monday through 7 = Sunday). Mesh groups are queried through BLE gateway/member endpoints.",
       "fields": {
         "device_id": {
           "name": "Device ID",
-          "description": "The device serial number or mesh group ID. If not provided, the device will be determined from the target entity."
+          "description": "Device serial number or Mesh group ID. If omitted, inferred from the target entity."
         }
       }
     },
     "add_schedule": {
       "name": "Add Schedule",
-      "description": "Add a recurring weekly timing schedule for a device. No absolute-date schedule mode is exposed. For mesh groups, writes use BLE gateway/member candidates only; real-device retests show standard schedule/addOrUpdate.do returns service errors for member IoT IDs and is not a reliable mesh fallback.",
+      "description": "Create a recurring weekly schedule stored on the device (runs even when Home Assistant is offline). One-off calendar dates are not supported.",
       "fields": {
         "device_id": {
           "name": "Device ID",
-          "description": "The device serial number or mesh group ID. If not provided, the device will be determined from the target entity."
+          "description": "Device serial number or Mesh group ID. If omitted, inferred from the target entity."
         },
         "days": {
           "name": "Days",
-          "description": "List of weekdays for the recurring schedule (1=Monday, 7=Sunday)."
+          "description": "Weekdays for the recurring schedule (1 = Monday, 7 = Sunday)."
         },
         "times": {
           "name": "Times",
-          "description": "List of times in seconds from midnight (0-86399), matching the app's 24-hour hour/minute UI."
+          "description": "List of times in seconds since midnight (0–86399)."
         },
         "events": {
           "name": "Events",
-          "description": "List of event codes corresponding to each time."
+          "description": "List of event codes matching each entry in Times."
         }
       }
     },
     "delete_schedules": {
       "name": "Delete Schedules",
-      "description": "Delete timing schedules from a device by their IDs. For mesh groups, deletes use BLE gateway/member candidates only; real-device retests show standard schedule/delete.do can fail with 140003 for member readback IDs and does not reliably remove the target mesh schedule.",
+      "description": "Delete device schedules by ID. Call lipro.get_schedules first to retrieve schedule IDs.",
       "fields": {
         "device_id": {
           "name": "Device ID",
-          "description": "The device serial number or mesh group ID. If not provided, the device will be determined from the target entity."
+          "description": "Device serial number or Mesh group ID. If omitted, inferred from the target entity."
         },
         "schedule_ids": {
           "name": "Schedule IDs",
-          "description": "List of schedule IDs to delete."
+          "description": "List of schedule IDs to remove."
         }
       }
     },
     "submit_anonymous_share": {
       "name": "Submit Anonymous Share Report",
-      "description": "Manually submit the anonymous device share report. This sends anonymized device information and error reports to help improve the integration.",
+      "description": "Manually submit the anonymized device and error report to help improve integration support.",
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "Optional config entry id to scope the anonymous share submission."
+          "description": "Optional config entry ID to limit submission to a single account."
         }
       }
     },
     "get_anonymous_share_report": {
       "name": "Get Anonymous Share Report",
-      "description": "Preview the anonymous share report data that would be submitted. Use this to review what information will be shared.",
+      "description": "Preview the anonymized report payload before enabling or submitting anonymous sharing.",
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "Optional config entry id to preview one scoped anonymous share report."
+          "description": "Optional config entry ID to preview a single account's report."
         }
       }
     },
     "get_developer_report": {
       "name": "Get Developer Report",
-      "description": "Export a redacted runtime diagnostics report for local real-device debugging. This local view keeps vendor diagnosis identifiers such as iotName and local labels so you can identify the device under test.",
+      "description": "Export a redacted runtime diagnostics report for local troubleshooting (requires debug mode). Keeps vendor identifiers and local labels to identify devices under test.",
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "Optional config entry id to export one scoped developer report."
+          "description": "Optional config entry ID to export diagnostics for a single account."
         }
       }
     },
     "submit_developer_feedback": {
       "name": "Submit Developer Feedback",
-      "description": "One-click submit developer diagnostics to the share worker. Upload keeps vendor diagnosis identifiers such as iotName, but anonymizes user-defined labels such as device/room/panel/IR names. Optionally include a note for easier triage.",
+      "description": "Upload a sanitized developer diagnostics report (requires debug mode). Retains vendor identifiers while anonymizing custom device, room, panel, and IR names.",
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "Optional config entry id to scope the developer feedback upload."
+          "description": "Optional config entry ID to limit feedback to a single account."
         },
         "note": {
           "name": "Note",
-          "description": "Extra context about what you observed during the test."
+          "description": "Optional note describing what you observed during testing."
         }
       }
     },
     "query_command_result": {
       "name": "Query Command Result",
-      "description": "Developer-only optional capability. Query cloud-reported command result status by msgSn with bounded polling inside the default retry budget. Actual attempts may be lower than max_attempts because exponential backoff is clipped by the time budget.",
+      "description": "Developer probe (requires debug mode). Query cloud command execution status by msgSn within a bounded retry time budget.",
       "fields": {
         "device_id": {
           "name": "Device ID",
-          "description": "The device serial/group ID. If omitted, the target entity is used."
+          "description": "Device serial or Mesh group ID. If omitted, inferred from the target entity."
         },
         "msg_sn": {
           "name": "Message SN",
-          "description": "Command message serial number returned by send command response."
+          "description": "Command message serial number returned by a command response."
         },
         "max_attempts": {
           "name": "Max Attempts",
-          "description": "Maximum query attempts within the retry budget. Default 6; set to 1 for a single-shot check."
+          "description": "Maximum polling attempts (default 6; set to 1 for a single query)."
         },
         "time_budget_seconds": {
           "name": "Time Budget (Seconds)",
-          "description": "Total retry budget in seconds. Default 3.0; set to 0 to disable polling and perform a single-shot query."
+          "description": "Total retry time budget in seconds (default 3.0; set to 0 for a single query)."
         }
       }
     },
     "get_city": {
       "name": "Get City",
-      "description": "Developer-only optional capability. Query cloud city metadata using the verified empty-object ({}) payload contract."
+      "description": "Developer probe (requires debug mode). Query cloud city metadata."
     },
     "query_user_cloud": {
       "name": "Query User Cloud",
-      "description": "Developer-only optional capability. Query user cloud metadata using the verified raw empty-body contract (`-d ''`). Tested responses may contain only a top-level data field without a code wrapper."
+      "description": "Developer probe (requires debug mode). Query user cloud configuration metadata."
     },
     "fetch_body_sensor_history": {
       "name": "Fetch Body Sensor History",
-      "description": "Developer-only optional capability. Fetch body sensor history payload for debugging.",
+      "description": "Developer probe (requires debug mode). Fetch raw motion sensor history records for debugging.",
       "fields": {
         "device_id": {
           "name": "Device ID",
-          "description": "The gateway/group device ID. If omitted, the target entity is used."
+          "description": "Gateway or group device ID. If omitted, inferred from the target entity."
         },
         "sensor_device_id": {
           "name": "Sensor Device ID",
@@ -407,17 +407,17 @@
         },
         "mesh_type": {
           "name": "Mesh Type",
-          "description": "Mesh type value expected by API contract. Default is \"2\"."
+          "description": "API mesh type parameter (default \"2\")."
         }
       }
     },
     "fetch_door_sensor_history": {
       "name": "Fetch Door Sensor History",
-      "description": "Developer-only optional capability. Fetch door sensor history payload for debugging.",
+      "description": "Developer probe (requires debug mode). Fetch raw door/window sensor history records for debugging.",
       "fields": {
         "device_id": {
           "name": "Device ID",
-          "description": "The gateway/group device ID. If omitted, the target entity is used."
+          "description": "Gateway or group device ID. If omitted, inferred from the target entity."
         },
         "sensor_device_id": {
           "name": "Sensor Device ID",
@@ -425,17 +425,17 @@
         },
         "mesh_type": {
           "name": "Mesh Type",
-          "description": "Mesh type value expected by API contract. Default is \"2\"."
+          "description": "API mesh type parameter (default \"2\")."
         }
       }
     },
     "refresh_devices": {
       "name": "Refresh Devices",
-      "description": "Force a full Lipro device list refresh for all loaded entries or one specific config entry.",
+      "description": "Force a full Lipro device list refresh for all loaded entries or a specific config entry.",
       "fields": {
         "entry_id": {
           "name": "Entry ID",
-          "description": "Reload only the specified Lipro config entry. If omitted, all loaded Lipro entries are refreshed."
+          "description": "Optional config entry ID to refresh. If omitted, all loaded Lipro entries are refreshed."
         }
       }
     }
@@ -448,31 +448,31 @@
       "message": "Lipro authentication failed: {error}"
     },
     "no_device_specified": {
-      "message": "No device_id or target entity specified."
+      "message": "No device ID or target entity specified."
     },
     "cannot_determine_device": {
-      "message": "Could not determine device from target entity."
+      "message": "Could not determine the Lipro device from the target entity."
     },
     "device_not_found": {
       "message": "Device not found: {device_id}"
     },
     "command_failed": {
-      "message": "Failed to send command to device."
+      "message": "Failed to send command to the device."
     },
     "invalid_command_request": {
-      "message": "Invalid send_command service payload."
+      "message": "Invalid parameters for send_command. Check the command and properties fields."
     },
     "command_device_not_connected": {
-      "message": "Device is not connected. Check the device network and try again."
+      "message": "Device is not connected. Check its network connection and try again."
     },
     "command_device_busy": {
-      "message": "Device is busy. Please wait a moment and try again."
+      "message": "Device is busy. Wait a moment and try again."
     },
     "command_device_offline": {
       "message": "Device appears offline or unavailable. Try refreshing device status."
     },
     "command_push_failed": {
-      "message": "Cloud accepted the command but push delivery failed."
+      "message": "Cloud accepted the command, but delivery to the device failed."
     },
     "schedule_fetch_failed": {
       "message": "Failed to fetch device schedules."
@@ -484,28 +484,28 @@
       "message": "Failed to delete device schedules."
     },
     "invalid_schedule_request": {
-      "message": "Invalid schedule request. Check device_id, weekdays, times, events, and schedule IDs."
+      "message": "Invalid schedule request. Check device ID, weekdays, times, events, and schedule IDs."
     },
     "times_events_mismatch": {
       "message": "The number of times must match the number of events."
     },
     "anonymous_share_not_enabled": {
-      "message": "Anonymous share is not enabled. Enable it in the integration options first."
+      "message": "Anonymous sharing is disabled. Enable it in the integration options first."
     },
     "anonymous_share_submit_failed": {
-      "message": "Failed to submit anonymous share report."
+      "message": "Failed to submit the anonymous share report."
     },
     "developer_feedback_submit_failed": {
-      "message": "Failed to submit developer feedback report."
+      "message": "Failed to submit developer feedback."
     },
     "entry_not_found": {
       "message": "Config entry not found or not loaded: {entry_id}"
     },
     "developer_mode_not_enabled": {
-      "message": "Developer diagnostics are disabled. Enable debug mode first."
+      "message": "Developer diagnostics are disabled. Enable Debug mode in Advanced Settings first."
     },
     "optional_capability_failed": {
-      "message": "Optional capability {capability} failed ({error})."
+      "message": "Developer probe {capability} failed ({error})."
     },
     "firmware_no_update": {
       "message": "No firmware update is currently available for this device."
@@ -514,23 +514,23 @@
       "message": "Requested firmware version {version} is not available."
     },
     "firmware_unverified_confirm_required": {
-      "message": "This firmware is not certified. Click install again within {seconds} seconds to confirm."
+      "message": "This firmware is not certified. Click Install again within {seconds} seconds to confirm."
     },
     "firmware_install_unsupported": {
       "message": "The cloud did not provide an install command for this firmware package."
     },
     "firmware_install_failed": {
-      "message": "Failed to trigger firmware installation."
+      "message": "Failed to start firmware installation."
     },
     "mqtt_disconnected": {
-      "message": "MQTT has been disconnected for {minutes} minutes. Real-time updates are unavailable, falling back to polling."
+      "message": "MQTT has been disconnected for {minutes} minutes. Real-time updates are paused; falling back to cloud polling."
     }
   },
   "system_health": {
     "info": {
       "component_version": "Component version",
       "can_reach_server": "Can reach server",
-      "logged_accounts": "Logged in accounts",
+      "logged_accounts": "Logged-in accounts",
       "total_devices": "Total devices",
       "mqtt_connected_entries": "MQTT connected entries"
     }
@@ -546,7 +546,7 @@
     },
     "mqtt_disconnected": {
       "title": "Lipro MQTT Disconnected",
-      "description": "MQTT has been disconnected for {minutes} minutes. Real-time updates are unavailable, falling back to polling."
+      "description": "MQTT has been disconnected for {minutes} minutes. Real-time updates are paused; falling back to cloud polling."
     }
   }
 }

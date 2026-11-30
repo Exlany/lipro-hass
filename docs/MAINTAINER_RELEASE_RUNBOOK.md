@@ -1,84 +1,49 @@
 # Maintainer Release Runbook
 
-## Scope
+> Maintainer-only guide for cutting, verifying, and governing tagged releases.
 
-This repository currently follows a single-maintainer release model. Every tagged release must reuse `.github/workflows/ci.yml`; `.github/workflows/release.yml` is only the tagged security / packaging / publishing tail of that same gate.
+## Scope & Custody Model
 
-> Continuity note / 连续性说明：this runbook defines the maintainer-unavailable drill. Do not imply hidden backup maintainers. No documented delegate exists today; if the maintainer is unavailable, freeze new tagged releases and freeze new release promises, keep `SUPPORT.md` / `SECURITY.md` / issue / PR template routing honest, and restore custody only after CODEOWNERS + runbook record the real successor or delegate.
-> Review continuity: use the current PR, exact commit and CI evidence. The checkout has no `.governance/` or `tests/meta/`; retired milestone routes and GSD commands are not release prerequisites.
+This repository currently follows a single-maintainer release model (`.github/CODEOWNERS`), with no backup delegate designated. Every tagged release reuses `.github/workflows/ci.yml`, followed by the security, packaging, and signing stages in `.github/workflows/release.yml`.
 
-## Truth Sources
+- If the maintainer is unavailable, pause new tagged releases and release promises while keeping [SUPPORT.md](../SUPPORT.md) and [SECURITY.md](../SECURITY.md) channels active.
+- Release custody only transfers after both `.github/CODEOWNERS` and this runbook explicitly record the new maintainer or delegate.
 
-- Canonical package version: `pyproject.toml`, `custom_components/lipro/manifest.json`, `custom_components/lipro/const/base.py`
-- Canonical runtime dependency envelope: `pyproject.toml` (full runtime floor/bounds) + `custom_components/lipro/manifest.json` (Home Assistant-installed subset)
-- Canonical minimum supported Home Assistant version: `2026.10.4` from `hacs.json` (kept in sync with the `pyproject.toml` dev pin)
-- Canonical public support/security paths: `README.md`, `README_zh.md`, `CONTRIBUTING.md`, `SUPPORT.md`, `SECURITY.md`
-- Canonical troubleshooting path: `docs/TROUBLESHOOTING.md`
-- Canonical release-notes summary: `CHANGELOG.md` (maintainer-facing release posture summary, not a second runbook)
-- Canonical firmware certification trust-root asset: `custom_components/lipro/firmware_support.json`
+## Canonical Metadata Sources
 
-Private repositories and forks skip CI HACS validation because HACS only supports public GitHub repositories; do not treat a skipped HACS job as a release blocker in that case.
+| Metadata | Canonical Source |
+| --- | --- |
+| Package version | `pyproject.toml`, `custom_components/lipro/manifest.json`, `custom_components/lipro/const/base.py` |
+| Runtime dependency bounds | `pyproject.toml` + `custom_components/lipro/manifest.json` |
+| Minimum Home Assistant version | `hacs.json` (`2026.10.4`), mirrored in `pyproject.toml` |
+| Firmware certification data | `custom_components/lipro/firmware_support.json` |
+| Public docs & release notes | [README.md](../README.md), [README_zh.md](../README_zh.md), [CHANGELOG.md](../CHANGELOG.md), [SECURITY.md](../SECURITY.md), [SUPPORT.md](../SUPPORT.md), [TROUBLESHOOTING.md](TROUBLESHOOTING.md) |
 
-## Current Release Identity & Security Posture
+> Private repositories and forks skip CI HACS validation because HACS only validates public GitHub repositories.
 
-Currently enforced release hardening in this repository:
+## Release Security & Verification Controls
 
-- pinned GitHub Actions revisions in `ci.yml` / `release.yml` / `codeql.yml`
-- mandatory CI reuse before packaging
-- tagged checkout via `refs/tags/${RELEASE_TAG}`
-- tag/version match against `pyproject.toml`
-- tagged release security gate via blocking `pip-audit` on the tagged source
-- fail-closed tagged `CodeQL` gate: the tag must have a completed `CodeQL` analysis and zero open alerts before publish
-- release archive checksum publication via `dist/SHA256SUMS`
-- published `install.sh` release asset for verified local installs
-- release artifact install smoke against a temporary Home Assistant-style target tree (`configuration.yaml` + `.storage`) using `bash dist/install.sh --archive-file dist/lipro-hass-vX.Y.Z.zip --checksum-file dist/SHA256SUMS`
-- published `SBOM` asset (`dist/lipro-hass-vX.Y.Z.spdx.json`)
-- GitHub artifact `attestation` / `provenance` for released assets (release identity evidence, not artifact signing)
-- machine verification of that provenance evidence via `gh attestation verify`
-- keyless `cosign sign-blob` signatures for published assets plus machine verification via `cosign verify-blob --bundle`
-- published release identity manifest (`dist/lipro-hass-vX.Y.Z.release-identity.txt`)
-- manually runnable compatibility preview lane in `ci.yml` that upgrades preview Home Assistant dependencies, promotes deprecation warnings (`DeprecationWarning` / `PendingDeprecationWarning`) to errors, and records advisory-only outcomes without weakening the stable release contract
+Every tagged release enforces:
 
-Still deferred beyond this phase (must stay recorded, not implied):
+- Pinned GitHub Actions revisions in `ci.yml`, `release.yml`, and `codeql.yml`
+- Full CI reuse prior to packaging, checked out at `refs/tags/${RELEASE_TAG}`
+- Tag-to-`pyproject.toml` version match
+- Blocking runtime `pip-audit` on the tagged source
+- Fail-closed `CodeQL` gate (both `/language:python` and `/language:actions` analyses must complete on the exact release commit with zero open alerts)
+- Published `dist/SHA256SUMS`, `dist/install.sh`, SPDX SBOM (`dist/lipro-hass-vX.Y.Z.spdx.json`), and release identity manifest (`dist/lipro-hass-vX.Y.Z.release-identity.txt`)
+- Automated install smoke test against a temporary Home Assistant config directory (`bash dist/install.sh --archive-file dist/lipro-hass-vX.Y.Z.zip --checksum-file dist/SHA256SUMS`)
+- GitHub artifact attestations (build provenance, verified via `gh attestation verify`) and keyless `cosign sign-blob` signatures (artifact signing, verified via `cosign verify-blob --bundle`)
 
-- richer firmware manifest metadata beyond the current local certified-truth root
+> **CodeQL Note:** GitHub default setup and advanced workflow uploads (`.github/workflows/codeql.yml`) cannot coexist. If SARIF upload fails with `advanced configurations cannot be processed when the default setup is enabled`, disable **default setup only** in repository settings while keeping `.github/workflows/codeql.yml` active, then rerun the exact head commit. See [GitHub's documentation](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/troubleshoot-sarif-uploads/default-setup-enabled).
 
-GitHub artifact attestation / provenance proves how release assets were produced and can be verified; it does **not** replace artifact signing. `cosign` signing is a second, separate proof layer.
+## Pre-Release Checklist
 
-## CodeQL configuration ownership
+Before tagging a release:
 
-The repository workflow scans both Python and GitHub Actions, using separate
-`/language:python` and `/language:actions` categories. Both successful analyses
-must match the exact release commit before the release gate can proceed; an
-Actions-only result cannot stand in for Python analysis.
-
-GitHub default setup and advanced workflow uploads cannot coexist. A failure
-containing `advanced configurations cannot be processed when the default setup
-is enabled` requires an administrative setup change, not `continue-on-error`,
-skipping upload, deleting scan jobs, or ignoring alerts.
-
-After explicit approval for this specific settings change, an administrator can
-turn off **default setup only**, leaving `.github/workflows/codeql.yml` enabled.
-Before doing so, verify the workflow includes Python and Actions and retains its
-PR, main push, weekly schedule, manual and version-tag triggers. Then rerun the
-exact PR/main head and verify both analysis jobs and SARIF uploads succeed.
-Do not disable code scanning as a whole, remove the release gate, or change alert
-policy. The current automation connector cannot access the setup settings API;
-its `Forbidden` response is a permissions blocker, not a successful change.
-
-[GitHub's explanation of this conflict](https://docs.github.com/en/code-security/reference/code-scanning/sarif-files/troubleshoot-sarif-uploads/default-setup-enabled)
-documents the required choice of setup owner.
-
-## Preconditions
-
-Before creating or publishing a tag:
-
-1. Working tree is clean and all intended docs/code changes are committed.
-2. Version truth is synchronized across `pyproject.toml`, `manifest.json`, and `const/base.py`.
-3. Public navigation is synchronized across `README.md` / `README_zh.md` / `CONTRIBUTING.md` / `SUPPORT.md` / `SECURITY.md` / troubleshooting docs.
-4. Update `CHANGELOG.md`, affected architecture/support docs and the PR validation record. Explicitly record unresolved release blockers.
-5. Release custody, custody-restoration rules, freeze conditions, and rollback posture are reviewed before the tag is pushed; do not assume a delegate exists unless `.github/CODEOWNERS` and this runbook explicitly document one.
-6. The following commands pass locally whenever the change scope justifies a release:
+1. Ensure the working tree is clean and all intended changes are committed.
+2. Verify version numbers match across `pyproject.toml`, `custom_components/lipro/manifest.json`, `custom_components/lipro/const/base.py`, and `uv.lock`.
+3. Update [CHANGELOG.md](../CHANGELOG.md) and ensure public docs/templates reflect any version or workflow changes.
+4. Run local checks:
 
 ```bash
 uv run ruff check .
@@ -87,87 +52,29 @@ uv run mypy
 uv run python scripts/check_translations.py
 uv run python scripts/check_markdown_links.py
 uv run pytest -q --ignore=tests/benchmarks
-uv run python scripts/check_architecture_policy.py --check
-uv run python scripts/check_file_matrix.py --check
 ```
 
-The two local architecture inventory helpers explicitly skip governance-backed
-checks when `.governance/` is absent. Record this limitation; do not count a skip
-as release or architecture assurance.
+## Dry Run & Rehearsal (`workflow_dispatch`)
 
-## Release Freeze / Custody Truth
+You can verify the full release pipeline on an existing tag without publishing public assets:
 
-- **Release custody:** release custody remains centralized in the current maintainer listed by `.github/CODEOWNERS`; no documented delegate exists today, so do not imply backup maintainer redundancy that does not yet exist.
-- **Custody restoration:** only resume tagged releases after `.github/CODEOWNERS`, `SUPPORT.md`, `SECURITY.md`, and this runbook record the real successor or delegate.
-- **Freeze conditions:** do not cut or republish a tag if CI reuse, the tagged release security gate, the tagged `CodeQL` gate, signature verification, release identity verification, or public support/security wording is out of sync. Compatibility preview failures are advisory signals for the next tag, not silent permission to weaken the stable contract.
-- **Rollback posture:** do not use `git push --force` or `git reset --hard` as a release recovery strategy; supersede a bad tag with a follow-up release and explicit notes instead.
-- **Maintainer unavailable:** if the maintainer is unavailable, freeze new tagged releases and freeze new release promises, keep security disclosure paths active, and record the continuity gap explicitly rather than silently bypassing gates; support triage may continue only as best effort.
+- Trigger `.github/workflows/release.yml` via `workflow_dispatch` with `tag=vX.Y.Z` and **`publish_assets=false`** (default).
+- Set `publish_assets=true` only when intentionally publishing verified assets for that tag.
+- Never bypass failing security, CodeQL, or signing gates.
 
-## Break-Glass Verify-Only / Non-Publish Rehearsal
+## Release Execution Steps
 
-- **`break-glass verify-only`**: maintainer-only path to rerun governance, security, signing, and identity verification on a tagged tree without publishing or republishing public assets.
-- **`non-publish rehearsal`**: maintainer-only dry run of the release sequence that proves CI reuse, security/code-scanning gates, artifact generation, and release-identity writing while stopping before public asset publication.
-- Manual `workflow_dispatch` runs of `.github/workflows/release.yml` default to verify-only / non-publish rehearsal; leave `publish_assets=false` to validate the full path without public publication, and set it to `true` only when intentionally publishing an already-existing tag after the same gates pass.
-- These modes never relax the stable install contract, support-routing truth, or release-trust gates; they only validate that the same gates would pass for a real tagged release. The separate compatibility preview lane in `ci.yml` remains `workflow_dispatch` only and advisory.
-- If a rehearsal or verify-only run discovers a blocker, record it explicitly; do not silently downgrade to preview paths or publish partially verified assets.
+1. Create and push tag `vX.Y.Z` matching `project.version`.
+2. Monitor `.github/workflows/release.yml` through `validate` → `security_gate` → `code_scanning_gate` → `build` → publish.
+3. Confirm the GitHub Release includes:
+   - `lipro-hass-vX.Y.Z.zip` (containing only `custom_components/lipro` under root)
+   - `install.sh` and `SHA256SUMS`
+   - `lipro-hass-vX.Y.Z.spdx.json` and `lipro-hass-vX.Y.Z.release-identity.txt`
+   - Matching `.sigstore.json` signature bundles and GitHub artifact attestations
 
-## Release Path
+## Post-Release Verification & Rollback
 
-1. Prepare the release commit and confirm changelog/release notes inputs.
-2. Create the tag as `vX.Y.Z` so it matches `project.version` exactly.
-3. Push the tag, or run `workflow_dispatch` with an already-existing tag (`publish_assets=false` keeps the run in verify-only / non-publish rehearsal mode; set `publish_assets=true` only when you explicitly intend to publish that existing tag).
-4. Let `.github/workflows/release.yml` run:
-   - `validate` reuses `.github/workflows/ci.yml`
-   - `security_gate` sets up the tagged Python runtime explicitly, then reruns blocking runtime `pip-audit` on the tagged source
-   - `code_scanning_gate` waits for a tagged `CodeQL` analysis and fails if open alerts remain
-   - `build` checks out `refs/tags/${RELEASE_TAG}`
-   - the workflow verifies the tag matches `pyproject.toml`
-   - assets are built from the tagged tree, not an arbitrary branch HEAD
-   - the workflow smoke-tests the published install path by running `bash dist/install.sh --archive-file dist/lipro-hass-vX.Y.Z.zip --checksum-file dist/SHA256SUMS` inside a temporary Home Assistant-style target tree (`configuration.yaml` + `.storage`)
-   - the workflow generates GitHub artifact attestations, verifies them with `gh attestation verify`, signs assets with `cosign sign-blob`, verifies signatures with `cosign verify-blob --bundle`, and writes the release identity manifest
-5. Verify that the workflow uploads `dist/lipro-hass-vX.Y.Z.zip`, `dist/install.sh`, `dist/SHA256SUMS`, `dist/lipro-hass-vX.Y.Z.spdx.json`, `dist/lipro-hass-vX.Y.Z.release-identity.txt`, plus their matching `.sigstore.json` bundles.
-
-## Post-Release Checks
-
-- Confirm the GitHub release points at the expected tag.
-- Download the zip once and verify it contains only `custom_components/lipro` under the release root.
-- Download `SHA256SUMS`, `install.sh`, the published `SBOM`, the release identity manifest, and the matching `.sigstore.json` bundles, then confirm the release page also exposes the GitHub artifact attestation / provenance record.
-- Spot-check one asset with `cosign verify-blob --bundle ...` and confirm the certificate identity matches `.github/workflows/release.yml` for the tagged release path only, even when the workflow was manually re-run for that same tag.
-- Spot-check README / README_zh / CONTRIBUTING / SUPPORT / SECURITY links on the rendered release page.
-- Review the workflow summary and confirm the release artifact install smoke passed against the temporary Home Assistant-style target tree before trusting the published zip/install pair.
-- If the release changes troubleshooting or contributor guidance, verify the current cross-links and exact-commit validation evidence.
-
-## Maintainer-Unavailable Drill / Continuity Drill Checklist
-
-1. Confirm the primary custodian is still the maintainer listed in `.github/CODEOWNERS`.
-2. Confirm no documented delegate has been added silently; if none exists, keep single-maintainer wording intact.
-3. If the maintainer is unavailable, freeze new tagged releases and freeze new release promises, keep `SECURITY.md` private disclosure routing active, and avoid promising recovery dates in public support channels.
-4. Restore release custody only after `.github/CODEOWNERS` and this runbook both document the delegate and the recovery path.
-5. Confirm `.github/ISSUE_TEMPLATE/bug.yml` and `.github/pull_request_template.md` still preserve the same single-maintainer / no-hidden-delegate wording; do not imply unpublished backup maintainers or custody transfer paths there.
-
-## Continuity / Incident Procedures
-
-### Triage Ownership
-
-- Repository triage, release custody, and support-routing truth remain owned by the maintainer listed in `.github/CODEOWNERS`.
-- No documented delegate currently exists; do not claim custody transfer until CODEOWNERS + runbook are updated together.
-- High-risk issues must be recorded explicitly in governance assets or release notes when they cannot be resolved immediately.
-
-### Security / Emergency Access
-
-- Security-sensitive fixes must still follow `SECURITY.md` private disclosure flow before public tagging.
-- Do not invent extra credentials, emergency maintainers, or unpublished handoff promises; if recovery depends on unavailable access, freeze new tagged releases and new release promises, keep the private disclosure path plus best-effort support intake active, and document the blocker.
-
-### Bad Tag Follow-Up
-
-- If a bad tag is published, cut a follow-up fix release with corrected assets and notes.
-- Record the incident in release notes or governance truth when it materially affects support posture.
-
-### Support Window / EOL Posture
-
-- The latest tagged release is the stable support target; a matching HACS install and verified GitHub Release assets built from that tag are stable support targets only when those release surfaces are reachable in the current access mode (the current source repository is public; verify each release asset exists).
-- Preview paths such as `ARCHIVE_TAG=main`, branch fallback, or mirror installs remain best effort only.
-
-## No-Silent-Defer Rule
-
-If a known release blocker or high-risk residual is intentionally deferred, record it explicitly in the release notes or governance ledgers with owner, delete gate, and evidence. Do not silently carry it forward.
+- Spot-check one asset with `cosign verify-blob --bundle ...` and verify the release install smoke test passed in the workflow summary.
+- Spot-check links on the rendered GitHub Release page and root READMEs.
+- **Rollback policy:** Never use `git push --force` or `git reset --hard` to rewrite a published tag. Cut a follow-up patch release (`vX.Y.(Z+1)`) with corrected assets and explicit release notes.
+- **Known blockers:** Never silently carry forward unresolved high-risk issues—document them explicitly in `CHANGELOG.md` or release notes.
