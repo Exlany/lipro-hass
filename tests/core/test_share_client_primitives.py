@@ -37,7 +37,8 @@ def test_apply_token_payload_and_clear_install_token() -> None:
     client = ShareWorkerClient()
 
     assert client.apply_token_payload({}) is False
-    assert client.install_token is None
+    initial_token = client.install_token
+    assert initial_token is None
 
     assert (
         client.apply_token_payload(
