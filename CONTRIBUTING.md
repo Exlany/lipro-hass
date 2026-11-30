@@ -1,35 +1,32 @@
-# Contributing to Lipro Smart Home Integration / 贡献给 Lipro 智能家居集成
+# Contributing to Lipro Smart Home / 参与贡献
 
-Thank you for your interest in contributing to the Lipro Smart Home integration!
-感谢您有兴趣为 Lipro 智能家居集成做出贡献！
+Thank you for your interest in contributing to the Lipro Smart Home integration for Home Assistant!
+感谢你参与 Lipro 智能家居 Home Assistant 集成的共建！
 
-## First Hop / 首先看这里
+## Quick Navigation / 快速导航
 
-- Start with `docs/README.md` for the canonical docs map, bilingual boundary, and contributor routing.
-- Before changing protocol / runtime / control / external-boundary / governance surfaces, read `docs/CONTRIBUTOR_ARCHITECTURE_CHANGE_MAP.md`.
-- For public troubleshooting use `docs/TROUBLESHOOTING.md` → `SUPPORT.md`; for private disclosure use `SECURITY.md`; for maintainer-only release/custody work use `docs/MAINTAINER_RELEASE_RUNBOOK.md`.
-- 先看 `docs/README.md`，获取 canonical docs map、双语边界与贡献入口矩阵。
-- 若要修改 protocol / runtime / control / external-boundary / governance，请先阅读 `docs/CONTRIBUTOR_ARCHITECTURE_CHANGE_MAP.md`。
-- 公开排障请走 `docs/TROUBLESHOOTING.md` → `SUPPORT.md`，私密披露请走 `SECURITY.md`，维护者专用发版 / custody 事项请看 `docs/MAINTAINER_RELEASE_RUNBOOK.md`。
+| Goal / 目标 | Document / 文档 |
+| --- | --- |
+| Full documentation map / 文档总索引 | [docs/README.md](docs/README.md) |
+| Architecture & change boundaries / 架构改动边界 | [docs/CONTRIBUTOR_ARCHITECTURE_CHANGE_MAP.md](docs/CONTRIBUTOR_ARCHITECTURE_CHANGE_MAP.md) |
+| Current code topology / 当前代码架构 | [docs/developer_architecture.md](docs/developer_architecture.md) |
+| Troubleshooting & support / 排障与支持 | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) · [SUPPORT.md](SUPPORT.md) |
+| Private security reporting / 私密安全上报 | [SECURITY.md](SECURITY.md) |
+| Maintainer release runbook / 维护者发版手册 | [docs/MAINTAINER_RELEASE_RUNBOOK.md](docs/MAINTAINER_RELEASE_RUNBOOK.md) |
 
-## Development Setup / 开发环境设置
+## Environment & Version Baseline / 开发环境与版本基线
 
-### Prerequisites / 前置条件
+### Prerequisites / 前置依赖
 
-- Python 3.14.2+
-- uv (Astral)
-- Git
+- **Python:** `3.14.2+` (CI and tooling target the `3.14` series)
+- **Package manager:** [uv](https://docs.astral.sh/uv/)
+- **Home Assistant baseline:** `2026.10.4` (canonical source in `hacs.json`, mirrored in `pyproject.toml`)
+- **Git**
 
-### Version Truth / 版本真源
+> Note: GitHub Actions skips HACS validation on private repositories or private forks because HACS only validates public GitHub repositories.
+> 说明：由于 HACS 仅支持公开 GitHub 仓库，私有仓库或私有 Fork 上 CI 会自动跳过 HACS 校验。
 
-- Canonical minimum supported Home Assistant version: `2026.10.4` from `hacs.json`, kept in sync with the `pyproject.toml` dev pin (`homeassistant==2026.10.4`).
-- Canonical Python toolchain truth: minimum Python `3.14.2` (the dependency floor enforced by `requires-python` and Home Assistant), with development / CI targeting the `3.14` family (`mypy`, `ruff`, `pre-commit`, devcontainer, and CI stay aligned at the minor-version contract while the floor stays patch-accurate).
-- 唯一 Python 工具链真相：最低 Python `3.14.2`（由 `requires-python` 与 Home Assistant 依赖底线共同约束），开发 / CI 继续对齐 `3.14` 次版本族（`mypy`、`ruff`、`pre-commit`、devcontainer 与 CI 保持 minor-version 契约，而最低支持版本仍需精确到 patch）。
-- 唯一最低支持 Home Assistant 版本基线来源于 `hacs.json`，并与 `pyproject.toml` 中的开发 pin `homeassistant==2026.10.4` 保持同步。
-- Note: HACS validation only works for public GitHub repositories.
-- 私有仓库 / fork 说明：CI 会跳过 HACS validation，因为 HACS 只支持公开 GitHub 仓库。
-
-### Quick Start / 快速开始
+### Setup & Local Development / 初始化与本地运行
 
 1. **Clone the repository / 克隆仓库**
    ```bash
@@ -37,325 +34,130 @@ Thank you for your interest in contributing to the Lipro Smart Home integration!
    cd lipro-hass
    ```
 
-   This is the canonical GitHub repository for the integration.
-   这是本集成当前的正式 GitHub 仓库地址。
-
-2. **Set up development environment / 设置开发环境**
+2. **Install dependencies and hooks / 安装依赖与钩子**
    ```bash
    ./scripts/setup
    ```
-   This runs `uv sync --frozen --extra dev` and installs `pre-commit` hooks.
-   该脚本会运行 `uv sync --frozen --extra dev` 并安装 `pre-commit` hooks。
+   Runs `uv sync --frozen --extra dev` and installs `pre-commit` hooks.
+   自动执行 `uv sync --frozen --extra dev` 并安装 `pre-commit` 钩子。
 
-3. **Start Home Assistant for development / 启动 Home Assistant 进行开发**
+3. **Start a local Home Assistant instance / 启动本地 Home Assistant**
    ```bash
    ./scripts/develop
    ```
+   Refreshes only `config/custom_components/lipro` (leaving other custom components untouched) and launches Home Assistant at `http://localhost:8123`.
+   仅刷新 `config/custom_components/lipro`（保留其他自定义集成），并在 `http://localhost:8123` 启动服务。
 
-   The development entrypoint keeps other `config/custom_components/*` integrations intact and only refreshes `config/custom_components/lipro` before starting Home Assistant with `uv run hass -c config`.
-   该开发入口会保留其他 `config/custom_components/*` 集成，仅刷新 `config/custom_components/lipro`，然后用 `uv run hass -c config` 启动 Home Assistant。
-
-   For a non-destructive smoke check, run:
-   如需执行非破坏性 smoke 验证，可运行：
+   For a non-destructive smoke check / 非破坏性冒烟检查：
    ```bash
    LIPRO_DEVELOP_SMOKE_ONLY=1 ./scripts/develop
    ```
 
-   Access Home Assistant at http://localhost:8123
-   在 http://localhost:8123 访问 Home Assistant
+## Fast Contribution Loop / 高效贡献流程
 
-### 10-Minute Contribution Path / 10 分钟贡献路径
+1. Run `./scripts/setup`.
+2. Make focused changes and run targeted tests: `uv run pytest -q <targeted-tests>`.
+3. Run static checks before opening a PR: `uv run ruff check . && uv run ruff format --check . && uv run mypy`.
+4. Run the full CI-equivalent suite when modifying shared runtime, protocol, control, or release paths.
 
-For a focused contribution loop, use this order:
-如需走最短贡献闭环，建议按这个顺序执行：
+## Code Quality & Testing / 代码规范与测试
 
-1. `./scripts/setup`
-2. `uv run pytest -q <targeted-tests>` for the files you changed / 针对改动文件先跑定向测试
-3. `uv run ruff check . && uv run mypy` before opening a PR / 提交 PR 前至少跑一次静态检查
-4. Run the full CI-equivalent suite only when the change touches shared runtime, protocol, governance, or release paths / 仅当改动触及共享 runtime、protocol、governance、release 路径时，再补全量验证
+### Linting, Formatting & Type Checking / 静态检查与格式化
 
-Need routing help? Use `SUPPORT.md`. Need maintainer continuity or release custody context? Use `docs/MAINTAINER_RELEASE_RUNBOOK.md`.
-如需支持路由，请看 `SUPPORT.md`；如需维护者连续性或发版托管上下文，请看 `docs/MAINTAINER_RELEASE_RUNBOOK.md`。
-
-Need the full docs map or bilingual boundary? Start with `docs/README.md`. Public troubleshooting / support routing stays on `docs/TROUBLESHOOTING.md` → `SUPPORT.md`, while `docs/MAINTAINER_RELEASE_RUNBOOK.md` remains a maintainer-only appendix.
-如需文档总索引或双语边界，请先看 `docs/README.md`。公开排障 / 支持分流统一走 `docs/TROUBLESHOOTING.md` → `SUPPORT.md`，`docs/MAINTAINER_RELEASE_RUNBOOK.md` 则继续保持 maintainer-only appendix 身份。
-
-Retired compatibility stubs such as `scripts/agent_worker.py` and `scripts/orchestrator.py` remain unsupported fail-fast entrypoints only while maintained docs / automation still need those names as migration hints.
-`scripts/agent_worker.py` 与 `scripts/orchestrator.py` 之类退役兼容壳，仅在维护中的文档 / 自动化仍需要这些名称作为迁移提示时继续保留，且始终不是 supported workflow。
-
-## Navigation Boundaries / 导航边界
-
-### Public contributor path / 对外贡献主链
-
-- Public overview and first hop: `README.md`, `README_zh.md` → `docs/README.md`
-- Contributor workflow and PR contract: `CONTRIBUTING.md` → `.github/pull_request_template.md`
-- Architecture change boundaries and evidence map: `docs/CONTRIBUTOR_ARCHITECTURE_CHANGE_MAP.md`
-- Troubleshooting and routing: `docs/TROUBLESHOOTING.md` → `SUPPORT.md`
-- Private vulnerability disclosure: `SECURITY.md`
-
-Current repository note: root docs and `docs/` stay the canonical first hop for users and contributors, while GitHub Issues / Discussions / Security UI remain the follow-up intake surfaces.
-当前仓库说明：根目录文档与 `docs/` 仍是用户和贡献者的正式 first hop，GitHub Issues / Discussions / Security UI 作为后续反馈入口。
-
-### Maintainer appendix / 维护者附录
-
-- Release / rehearsal / custody continuity: `docs/MAINTAINER_RELEASE_RUNBOOK.md` (maintainer-only, not a public first hop)
-- Shared docs-routing truth lives in `CONTRIBUTING.md`, `docs/README.md`, and GitHub templates; keep those surfaces aligned.
-
-### Bilingual Boundary / 双语边界
-
-- `README.md` 与 `README_zh.md` 必须保持镜像的 public entry navigation / release-install contract。
-- `CONTRIBUTING.md`、`SUPPORT.md` 与 `SECURITY.md` 必须保持等价的 contributor/support/security guidance，即使具体实现为单文件双语结构。
-- `docs/CONTRIBUTOR_ARCHITECTURE_CHANGE_MAP.md` 必须保持 contributor-facing 语义，不得泄露 active-route / archived-pointer / GSD internal workflow。
-- `docs/MAINTAINER_RELEASE_RUNBOOK.md` 可保持 maintainer-only；公开入口可按需显式链接过去，但不得取代 public first hop。
-
-- If you touch `README.md` / `README_zh.md` / `CONTRIBUTING.md` / `SUPPORT.md` / `SECURITY.md` / `.github/*` / release workflow, update `docs/README.md`, `docs/TROUBLESHOOTING.md`, `docs/MAINTAINER_RELEASE_RUNBOOK.md`, and any directly affected public navigation at the same time.
-- Public bug reports should start with diagnostics; developer report / one-click feedback is an escalation path only when diagnostics are insufficient or a maintainer explicitly asks for deeper debugging.
-- Supported shell/manual install docs now start from verified release assets (`install.sh` + release zip + `SHA256SUMS`); `ARCHIVE_TAG=main` and mirror/branch fallback paths are preview-only and should not be documented as stable support routes.
-- Continuity / custody truth stays in `SUPPORT.md`, `SECURITY.md`, and `docs/MAINTAINER_RELEASE_RUNBOOK.md`; do not duplicate the full maintainer appendix in root overview docs.
-
-## Code Standards / 代码规范
-
-### Linting and Formatting / 代码检查和格式化
-
-We use [Ruff](https://docs.astral.sh/ruff/) for linting and formatting:
-我们使用 [Ruff](https://docs.astral.sh/ruff/) 进行代码检查和格式化：
+We use [Ruff](https://docs.astral.sh/ruff/) and `mypy`:
 
 ```bash
-# Run local static/security checks / 运行本地静态+安全检查
+# Quick local static, translation, Markdown, and security checks / 本地快速静态与安全检查
 ./scripts/lint
 
-# Run the full CI-like local matrix / 运行接近 CI 的完整本地矩阵
+# Full local CI-equivalent matrix / 完整本地校验矩阵
 ./scripts/lint --full
 
-# Auto-fix issues / 自动修复问题
+# Individual commands / 单项命令
 uv run ruff check . --fix
-
-# Format code / 格式化代码
 uv run ruff format .
-
-# Type checking / 类型检查
 uv run mypy
 ```
 
-Notes:
-说明：
+- Use type hints for function parameters and return values.
+- `./scripts/lint` is a convenient local helper; the canonical CI contract is defined by the explicit `uv run ...` commands below.
+- To include dev dependencies in local `pip-audit`, set `PIP_AUDIT_INCLUDE_DEV=1`.
 
-- `./scripts/lint` runs static, translation, Markdown, available shell checks and runtime dependency auditing; matching submit/command-result changes also run focused tests.
-  `./scripts/lint` 执行静态、翻译、Markdown、可用的 shell 检查和运行时依赖审计；命中提交/命令结果模块时还会执行定向测试。
-- `./scripts/lint --full` adds application tests, total/changed-file coverage and the refactor coverage floor. Supply `COVERAGE_BASELINE_JSON` to check changed-file regressions against a prior run.
-  `./scripts/lint --full` 增加应用测试、总覆盖率/修改文件覆盖率和重构覆盖率检查；提供 `COVERAGE_BASELINE_JSON` 可核对修改文件的覆盖率回退。
-- To also audit dev dependencies locally (may be noisy), set `PIP_AUDIT_INCLUDE_DEV=1`; the dev audit checks the installed environment so security overrides are honored.
-  如需在本地额外审计 dev 依赖（可能较吵），可设置 `PIP_AUDIT_INCLUDE_DEV=1`；dev 审计会检查已安装环境，以便安全覆盖版本生效。
-- CI 的正式裁决仍以下面的显式 `uv run ...` 命令分组为准；`./scripts/lint` 只是维护者入口，不再暗示“默认已跑完整矩阵”。
-  The canonical CI contract remains the explicit grouped `uv run ...` commands below; `./scripts/lint` is only a maintainer entrypoint and no longer implies the full matrix by default.
-
-### Testing / 测试
-
-Run tests with `uv` (same as CI):
-使用 `uv` 运行测试（与 CI 一致）：
+### Running Tests / 运行测试
 
 ```bash
-# Full test suite (same as CI)
-uv run pytest tests/ -v --ignore=tests/benchmarks --cov=custom_components/lipro --cov-fail-under=95 --cov-report=json --cov-report=xml --cov-report=term-missing
+# Full test suite with 95% coverage gate (matches CI) / 全量测试与 95% 覆盖率门禁（与 CI 一致）
+uv run pytest tests/ -v --ignore=tests/benchmarks \
+  --cov=custom_components/lipro --cov-fail-under=95 \
+  --cov-report=json --cov-report=xml --cov-report=term-missing
 
-# Snapshot coverage is already included above / snapshot 覆盖已包含在上面的命令中
-
-# Prepare the changed coverage surface (same contract as CI) / 生成与 CI 一致的 changed coverage surface
+# Changed-file coverage gate / 变更文件覆盖率校验
 git diff --name-only --diff-filter=AMRT HEAD^...HEAD > .coverage-changed-files
+uv run python scripts/coverage_diff.py coverage.json --minimum 95 \
+  --changed-files .coverage-changed-files --changed-minimum 95
 
-# Total + changed-surface coverage gates (same as CI; set `COVERAGE_BASELINE_JSON=/path/to/baseline.json` to mirror baseline compare locally) / 总覆盖率 + changed-surface 覆盖率门禁（与 CI 一致；如需本地镜像 baseline compare，请设置 `COVERAGE_BASELINE_JSON=/path/to/baseline.json`）
-uv run python scripts/coverage_diff.py coverage.json --minimum 95 --changed-files .coverage-changed-files --changed-minimum 95
-
-# Quick local run (no coverage gate) / 本地快速跑（不含覆盖率门禁）
+# Quick local run without coverage / 本地快速测试
 uv run pytest tests/
 
-# Diagnostics focused tests (same target as pre-push hook)
-uv run pytest -q -x tests/core/test_diagnostics_config_entry.py::TestAsyncGetConfigEntryDiagnostics::test_collects_and_redacts_diagnostics
-uv run pytest -q -x tests/core/test_diagnostics_config_entry.py::TestAsyncGetConfigEntryDiagnostics::test_handles_no_devices
-uv run pytest -q -x tests/core/test_diagnostics_config_entry.py::TestAsyncGetConfigEntryDiagnostics::test_diagnostics_snapshot
+# Focused diagnostics tests / 诊断定向测试
+uv run pytest -q -x tests/core/test_diagnostics_config_entry.py
 
-# Targeted protocol/auth/control public-surface regression / 定向 protocol/auth/control public-surface 回归
-uv run pytest -q tests/core/api/test_protocol_contract_matrix.py tests/core/test_auth.py tests/flows/test_flow_schemas.py tests/flows/test_config_flow_user.py tests/flows/test_config_flow_reauth.py tests/flows/test_config_flow_reconfigure.py tests/flows/test_options_flow.py tests/core/test_coordinator_entry.py
+# Focused protocol / auth / control regression / 协议、认证与控制面定向回归
+uv run pytest -q \
+  tests/core/api/test_protocol_contract_matrix.py \
+  tests/core/test_auth.py \
+  tests/flows/test_flow_schemas.py \
+  tests/flows/test_config_flow_user.py \
+  tests/flows/test_config_flow_reauth.py \
+  tests/flows/test_config_flow_reconfigure.py \
+  tests/flows/test_options_flow.py \
+  tests/core/test_coordinator_entry.py
 ```
 
-Notes:
-说明：
+### CI Contract Summary / CI 校验项说明
 
-- Init / lifecycle / service-handler 改动建议优先跑 `tests/core/test_init*.py` 与 `tests/core/test_init_service_handlers*.py`，不要再把专题用例回灌到单一 mega-test 文件。
-- `tests/meta/` and `.governance/` are absent from the current checkout. Do not report their retired checks as executed. / 当前检出不包含这两个目录，不得把退役检查记为已执行。
+| Lane | Commands & Scope / 命令与范围 |
+| --- | --- |
+| **Lint** | `uv run ruff check .`, `uv run ruff format --check .`, `uv run mypy`, `uv run python scripts/check_translations.py`, `uv run python scripts/check_markdown_links.py` |
+| **Tests & Coverage** | Full `pytest` (excluding benchmarks) with `>= 95%` total and changed-file coverage, plus `scripts/refactor_tools.py --coverage-json coverage.json --minimum-coverage 95` |
+| **Security** | Blocking runtime `pip-audit` on every PR; tagged releases also enforce `CodeQL` with zero open alerts |
+| **Shell Scripts** | `shellcheck install.sh scripts/develop scripts/lint scripts/setup` when shell scripts change |
+| **Benchmarks** | PRs run the smoke subset (`test_command_benchmark.py`, `test_mqtt_benchmark.py`, `test_device_refresh_benchmark.py`); full benchmarks run via `workflow_dispatch` |
+| **Metadata** | HACS and Hassfest validation in GitHub Actions |
 
-### CI Contract / CI 契约
+> Note: `scripts/check_architecture_policy.py --check` and `scripts/check_file_matrix.py --check` are local inventory helpers that skip governance-backed rules when `.governance/` is absent; do not count skipped checks as full architecture verification.
 
-Use the same command groups as GitHub Actions:
-请与 GitHub Actions 使用同一组命令：
+### Minimum Validation by Change Type / 按改动类型的最小验证
 
-- **lint**: `uv run ruff check .`、`uv run ruff format --check .`、`uv run mypy`、`uv run python scripts/check_translations.py`、`uv run python scripts/check_markdown_links.py`；translation truth 与 docs route truth 都属于 blocking lint lane，不再只是“改到文案时可选”
-- **local architecture inventory**: `uv run python scripts/check_architecture_policy.py --check` and `uv run python scripts/check_file_matrix.py --check` remain local helper commands; their governance-backed checks explicitly skip when `.governance/` is absent. A skip is not architecture coverage. / 两个本地工具在治理文件缺失时明确跳过相应检查，跳过不代表架构验证通过。
-- **pre-push**: `.pre-commit-config.yaml` runs full mypy, translations, Markdown links, local architecture/file-matrix helpers, focused diagnostics tests and the application test suite excluding benchmarks. / pre-push 按该配置执行完整类型检查、翻译、链接、本地架构辅助检查、诊断定向测试和非 benchmark 应用测试。
-- **test**: `uv run pytest tests/ -v --ignore=tests/benchmarks --cov=custom_components/lipro --cov-fail-under=95 --cov-report=json --cov-report=xml --cov-report=term-missing`、`uv run python scripts/coverage_diff.py coverage.json --minimum 95 --changed-files .coverage-changed-files --changed-minimum 95`、`uv run python scripts/refactor_tools.py --coverage-json coverage.json --minimum-coverage 95`；total coverage 与 changed measured files 都是 blocking gate，若本地设置 `COVERAGE_BASELINE_JSON=/path/to/baseline.json`，`./scripts/lint --full` 会镜像 CI 的 `--baseline` compare 与 changed-file regression guard；snapshot coverage 已包含在 `tests/` 主阻塞 lane 中，不再单独重复执行
-- **security**: GitHub Actions 会在每个 PR 上运行 blocking runtime `pip-audit` 门禁；tag release 还会额外运行 tagged release security gate，并要求 tagged `CodeQL` analysis 已完成且 open alerts 为零。dev dependency audit 仅在 `workflow_dispatch` 作为 advisory、non-blocking 运行；GitHub artifact attestation / provenance 仍不是 signing，请不要把 attestation / pip-audit 混写成 artifact signing。
-- **benchmark**: PR / push / `workflow_call` 默认运行受 manifest 治理的 smoke subset：`uv run pytest -q tests/benchmarks/test_command_benchmark.py tests/benchmarks/test_mqtt_benchmark.py tests/benchmarks/test_device_refresh_benchmark.py --benchmark-only --benchmark-json=.benchmarks/benchmark-smoke.json` 与 `uv run python scripts/check_benchmark_baseline.py .benchmarks/benchmark-smoke.json --manifest tests/benchmarks/benchmark_baselines.json --benchmark-set smoke`；完整 benchmark 仍保留给 `workflow_dispatch` 的 full lane：`uv run pytest tests/benchmarks/ -v --benchmark-only --benchmark-json=.benchmarks/benchmark.json` 与 `uv run python scripts/check_benchmark_baseline.py .benchmarks/benchmark.json --manifest tests/benchmarks/benchmark_baselines.json`；threshold warning 只发维护者信号，failure threshold 才作为 no-regression gate
-- **preview**: `workflow_dispatch` 专用 compatibility preview lane 会升级 Home Assistant preview dependency set，并在 `DeprecationWarning` / `PendingDeprecationWarning` 提升为错误的条件下运行定向 smoke；它只提供 maintainer-facing advisory signal，不会改变 stable PR / release / support contract
-- **shellcheck**: 若修改 `install.sh` / `scripts/*` shell 脚本，请运行 `shellcheck install.sh scripts/develop scripts/lint scripts/setup`（CI 的 `lint` job 也会执行）
-- **validate**: GitHub Actions 会额外运行 `HACS` 与 `Hassfest` 校验；若仓库或 fork 为 private，CI 会跳过 HACS validation，因为 HACS 只支持公开 GitHub 仓库；本地通常不必手动复刻，但提交前应确保仓库元数据仍符合这些约束
-- **release**: tag release 先复用 `.github/workflows/ci.yml`，再由 `.github/workflows/release.yml` 在 `refs/tags/${RELEASE_TAG}` 上运行 tagged release security gate 与 tagged `CodeQL` gate，发布 `SHA256SUMS` / `SBOM` / GitHub artifact attestation / provenance / keyless `cosign` signature bundles，并写出 release identity manifest。attestation / provenance 是 release identity 证据，`cosign` bundle 才是 artifact signing；维护者操作手册见 `docs/MAINTAINER_RELEASE_RUNBOOK.md`。若本次属于 maintainer-only `break-glass verify-only` 或 `non-publish rehearsal`，必须显式记录为不发布资产的验证演练，不能旁路门禁直接发版
+- **Docs only / 仅文档改动：** Run `uv run python scripts/check_markdown_links.py` and verify commands/versions match tracked config files.
+- **Translations / 翻译文案改动：** Run `uv run python scripts/check_translations.py`.
+- **Code or architecture / 代码或架构改动：** Run `ruff`, `mypy`, and affected `pytest` slices (or full suite for shared core changes).
+- **Release workflow / 发布链路改动：** Review `.github/workflows/release.yml`, run installer/application tests, and verify release gates via `workflow_dispatch` with `publish_assets=false` before publishing.
 
-### Minimal Validation by Change Type / 按变更类型最小验证
+## Documentation Maintenance / 文档同步约定
 
-Choose the smallest lane that still matches the changed surface; do not invent a shadow CI story.
-请选择仍能覆盖改动面的最小验证路径，不要再造一套影子 CI 故事线。
+- Keep `README.md` and `README_zh.md` equivalent in user-facing content.
+- Keep user docs focused on installation, configuration, and troubleshooting—avoid leaking internal governance jargon into user-facing pages.
+- When updating public entrypoints or workflows, sync `docs/README.md`, `docs/TROUBLESHOOTING.md`, and affected templates together.
 
-- **docs-only**: `uv run python scripts/check_markdown_links.py`; verify each documented command and version against the tracked configuration. / 校验链接，并逐项核对文档命令与版本。
-- **architecture/tooling**: run the affected existing tests, Ruff and mypy; record any skipped inventory checks explicitly. / 执行实际存在的相关测试和静态检查，明确记录跳过项。
-- **release-only**: review `.github/workflows/release.yml`, run the application and installer tests, and verify tagged security gates before publication. / 检查发布工作流、应用与安装器测试，并在发布前核验标签安全门禁。
-- **maintainer-only verify-only / non-publish rehearsal**: trigger `.github/workflows/release.yml` via `workflow_dispatch` with `tag=<existing-tag>` and `publish_assets=false`; this validates the release path without publishing public assets
+## Submitting a Pull Request / 提交 Pull Request
 
-### Type Hints / 类型提示
+1. Create a feature branch: `git checkout -b feat/my-change`
+2. Write clear commits following [Conventional Commits](https://www.conventionalcommits.org/):
+   - `feat`: New feature / 新功能
+   - `fix`: Bug fix / 缺陷修复
+   - `docs`: Documentation / 文档更新
+   - `refactor`: Code refactoring / 代码重构
+   - `test`: Tests / 测试补充
+   - `style`: Formatting / 代码格式
+   - `chore`: Maintenance / 日常维护
+3. Add or update tests and documentation as needed.
+4. Fill out `.github/pull_request_template.md` with clear scope, risk/impact, and the exact validation commands you ran.
 
-Please use type hints for function parameters and return values:
-请为函数参数和返回值使用类型提示：
+> **Review Expectations / 评审说明:** This is a single-maintainer project; reviews and issue triage are asynchronous and best effort. Providing clear scope and reproducible test evidence helps speed up review.
 
-```python
-async def async_turn_on(self, **kwargs: Any) -> None:
-    """Turn on the light."""
-```
+## Community & Reporting / 社区与问题反馈
 
-## Submitting Changes / 提交更改
-
-### Pull Request Process / Pull Request 流程
-
-1. **Create a feature branch / 创建功能分支**
-   ```bash
-   git checkout -b feature/my-new-feature
-   ```
-
-2. **Make your changes / 进行更改**
-   - Write clear, concise commit messages
-   - 编写清晰简洁的提交信息
-   - Add tests for new functionality
-   - 为新功能添加测试
-   - Update documentation if needed
-   - 如有需要更新文档
-
-3. **Run linting and tests / 运行代码检查和测试**
-   ```bash
-   uv run ruff check .
-   uv run ruff format --check .
-   uv run mypy
-   uv run python scripts/check_translations.py
-   uv run python scripts/check_markdown_links.py
-   uv run python scripts/check_architecture_policy.py --check
-   uv run python scripts/check_file_matrix.py --check
-
-   uv run pytest tests/ -v --ignore=tests/benchmarks --cov=custom_components/lipro --cov-fail-under=95 --cov-report=json --cov-report=xml --cov-report=term-missing
-   git diff --name-only --diff-filter=AMRT HEAD^...HEAD > .coverage-changed-files
-   uv run python scripts/coverage_diff.py coverage.json --minimum 95 --changed-files .coverage-changed-files --changed-minimum 95  # total + changed-surface coverage; set COVERAGE_BASELINE_JSON and run ./scripts/lint --full to mirror CI baseline compare
-   uv run python scripts/refactor_tools.py --coverage-json coverage.json --minimum-coverage 95
-
-   # If shell scripts changed / 若改到 shell 脚本
-   shellcheck install.sh scripts/develop scripts/lint scripts/setup
-   ```
-
-   For protocol/auth/control public-surface changes, prefer adding the targeted regression above before the full run; only run benchmarks when performance is part of the change.
-   对于 protocol/auth/control public-surface 变更，建议先运行上面的定向回归再做全量；只有性能相关改动才需要跑 benchmark。
-
-4. **Submit Pull Request / 提交 Pull Request**
-   - Provide a clear description of the changes
-   - 提供更改的清晰描述
-   - Cover the affected boundary family, impact/risk, and validation command or equivalent proof in the PR description
-   - 在 PR 描述中覆盖受影响的 boundary family、impact/risk，以及验证命令或等价证明
-   - Reference any related issues
-   - 引用任何相关问题
-
-### Review / Triage Expectations / Review / 分诊预期
-
-- This repository currently follows a single-maintainer review model; reviews and triage are asynchronous and best effort rather than queue-backed or SLA-backed.
-  本仓库当前采用 single-maintainer review model；review / triage 以异步、尽力而为为准，不承诺排队式或 SLA 式响应。
-- Review is evidence-first: use the PR template to explain boundary, impact, validation, and any support/security/doc follow-up needed for the change.
-  Review 采用 evidence-first：请按 PR 模板说明 boundary、impact、validation，以及这次改动是否需要 support/security/doc 跟进。
-- If the PR description or linked intake is missing the minimum evidence, maintainers may route it back to the template or the relevant support/security intake before deeper review.
-  若 PR 描述或关联 intake 缺少最小充分证据，维护者可能先引导你回到模板或对应的 support/security intake 补齐，再进入更深入的 review。
-
-### Commit Message Format / 提交信息格式
-
-We follow [Conventional Commits](https://www.conventionalcommits.org/):
-我们遵循 [Conventional Commits](https://www.conventionalcommits.org/)：
-
-```
-<type>(<scope>): <subject>
-
-<body>
-
-<footer>
-```
-
-Types:
-- `feat`: New feature / 新功能
-- `fix`: Bug fix / 错误修复
-- `docs`: Documentation only / 仅文档
-- `style`: Code style (formatting) / 代码样式（格式化）
-- `refactor`: Code refactoring / 代码重构
-- `test`: Adding tests / 添加测试
-- `chore`: Maintenance / 维护
-
-Example:
-```
-feat(light): add support for color temperature
-
-Add support for adjusting color temperature on Lipro lights
-that support this feature.
-
-Closes #123
-```
-
-## Reporting Issues / 报告问题
-
-### Bug Reports / 错误报告
-
-When reporting bugs, please include:
-报告错误时，请包括：
-
-- Integration version / 集成版本
-- Home Assistant version / Home Assistant 版本（最低支持 `2026.10.4`）
-- Steps to reproduce / 复现步骤
-- Expected vs actual behavior / 预期与实际行为
-- Relevant logs (with debug logging enabled) / 相关日志（启用调试日志）
-
-### Security Reports / 安全问题报告
-
-Do not open a public issue for vulnerabilities.
-安全漏洞不要走公开 Issue。
-
-- Follow `SECURITY.md` and use the GitHub private vulnerability reporting path first.
-  请先遵循 `SECURITY.md`；只有当你当前访问模式可见时，才优先使用 GitHub 私密漏洞披露流程。
-- Only open a public issue after maintainers confirm the fix is ready to disclose.
-  仅在维护者确认可以公开后，再开启公开问题。
-
-### Feature Requests / 功能请求
-
-When requesting features:
-请求功能时：
-
-- Describe the use case / 描述使用场景
-- Explain why it would be useful / 解释为什么它有用
-- Consider if it fits the project's scope / 考虑它是否符合项目范围
-
-## Code of Conduct / 行为准则
-
-Please follow `CODE_OF_CONDUCT.md` for community expectations.
-请遵循 `CODE_OF_CONDUCT.md` 中的社区行为约定。
-
-## Support / 支持渠道
-
-See `docs/TROUBLESHOOTING.md` first, then `SUPPORT.md` for usage questions, bug triage expectations, support lifecycle, and security routing.
-如需排障请先看 `docs/TROUBLESHOOTING.md`，再通过 `SUPPORT.md` 获取使用问题、缺陷分流与安全披露路径。
-
-## Questions? / 有问题？
-
-Start with `docs/README.md` and `SUPPORT.md`. Use Issues for confirmed work; use Discussions only if the repository enables it.
-请先从 `docs/README.md` 与 `SUPPORT.md` 开始。已确认且可追踪的问题走 Issues；仅在仓库启用 Discussions 后使用该讨论入口。
-
----
-
-Thank you for contributing! 🎉
-感谢您的贡献！🎉
+- **Code of Conduct / 行为准则:** Please follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- **Bugs & Features / 缺陷与需求:** Check [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) and [SUPPORT.md](SUPPORT.md) first, then open an issue using the matching template.
+- **Security Vulnerabilities / 安全漏洞:** Never open a public issue—follow [SECURITY.md](SECURITY.md).

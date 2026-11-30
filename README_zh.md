@@ -6,144 +6,137 @@
 
 [English](README.md) | 中文 | [更新日志](CHANGELOG.md)
 
-`lipro-hass` 用于在 Home Assistant 中接入 Lipro 设备，支持灯光、窗帘、风扇、插座、传感器等常见设备，并通过 Lipro 云端完成控制与状态同步。
+`lipro-hass` 用于将 Lipro 智能家居设备接入 Home Assistant，通过 Lipro 云端服务实现对灯光、窗帘、风扇、开关、插座、浴霸、传感器及固件更新的统一控制与状态同步。
 
-最低支持的 Home Assistant 版本：`2026.10.4`
+- **最低支持 Home Assistant 版本：** `2026.10.4`
+- **当前集成版本：** `1.0.4`
 
-## ✨ 这是什么
+## 核心特性
 
-- 自动同步 Lipro App 中的设备
-- MQTT 实时更新，轮询兜底
-- 支持灯光、窗帘、开关、风扇、浴霸、传感器和固件升级
-- 自带常用自动化 Blueprint
-- 支持导出诊断信息，便于排障
+- **自动设备同步：** 自动拉取 Lipro App 中已配网的设备，并支持将云端房间同步为 Home Assistant 区域。
+- **实时状态推送：** 默认通过 MQTT 实时推送状态变化，同时以云端轮询作为兜底保障。
+- **丰富的设备支持：** 覆盖灯光、窗帘、开关、插座、风扇、浴霸、传感器、预设模式及 OTA 固件更新。
+- **开箱即用的蓝图：** 内置人体感应开灯与设备离线告警自动化蓝图（Blueprint）。
+- **安全诊断导出：** 支持导出自动脱敏的 Home Assistant 诊断信息，方便快速排障。
 
-## 🔌 支持的平台
+## 支持的平台
 
 | 平台 | 主要能力 |
 | --- | --- |
-| `light` | 开关、亮度、色温 |
-| `cover` | 开关、停止、位置 |
-| `switch` | 开关 |
-| `fan` | 开关、风速、预设 |
-| `climate` | 浴霸控制 |
-| `binary_sensor` | 人体、门窗、连接状态、低电量 |
-| `sensor` | 功率、电量、Wi-Fi 信号等 |
-| `select` | 风向等预设选项 |
-| `update` | 固件升级实体 |
+| `light` | 开关、亮度、色温调节 |
+| `cover` | 开/关、停止、开合位置控制 |
+| `switch` | 开关、插座通断及面板/灯光功能开关 |
+| `fan` | 开关、风速与预设模式 |
+| `climate` | 浴霸取暖与预设模式控制 |
+| `binary_sensor` | 人体感应、门窗、光照、连接状态、低电量 |
+| `sensor` | 功率、用电量、电池电量、Wi-Fi 信号 |
+| `select` | 风向、浴霸灯、色温预设等选项 |
+| `update` | 固件版本检测与 OTA 升级 |
 
-## 🚀 安装
+## 安装方式
 
-推荐通过 HACS 自定义仓库安装。
+### 方式一：通过 HACS 安装（推荐）
 
-1. 打开 HACS。
-2. 进入 `Integrations`。
-3. 添加自定义仓库：
-   `https://github.com/Exlany/lipro-hass`
-4. 搜索 `Lipro Smart Home` 并安装。
+1. 在 Home Assistant 中打开 **HACS**，进入 **集成（Integrations）**。
+2. 点击右上角菜单（`⋮`）→ **自定义存储库（Custom repositories）**。
+3. 填入仓库地址 `https://github.com/Exlany/lipro-hass`，类别选择 **集成（Integration）**。
+4. 搜索 **Lipro Smart Home** 并下载安装。
 5. 重启 Home Assistant。
 
-一键安装（推荐，默认自动安装最新稳定版本）：
+### 方式二：一键安装脚本
+
+默认自动安装最新稳定版本：
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
 ```
 
-如果系统没有 `curl`，可用：
+如果系统未安装 `curl`，可使用：
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh | bash
 ```
 
-手动安装：
-
-1. 从 GitHub Releases 下载最新版本压缩包。
-2. 解压压缩包。
-3. 将 `custom_components/lipro` 复制到 Home Assistant 的 `config/custom_components/` 目录。
-4. 重启 Home Assistant。
-
-如需固定版本，可指定 release tag：
+如需固定安装指定版本，可传入 Release Tag：
 
 ```bash
-ARCHIVE_TAG=vX.Y.Z bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
+ARCHIVE_TAG=v1.0.4 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
 ```
 
-## ⚙️ 配置
+### 方式三：手动安装
 
-重启后：
+1. 从 [GitHub Releases](https://github.com/Exlany/lipro-hass/releases) 下载最新版本的压缩包。
+2. 解压后将 `custom_components/lipro` 目录复制到 Home Assistant 的 `config/custom_components/` 目录下。
+3. 重启 Home Assistant。
 
-可直接点击下面按钮发起集成配置：
+## 配置步骤
+
+点击下方按钮，直接在你的 Home Assistant 实例中发起集成配置：
 
 [![在你的 Home Assistant 中开始配置 Lipro](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start?domain=lipro)
 
-1. 打开 `设置` -> `设备与服务`
-2. 点击 `添加集成`
-3. 搜索 `Lipro`
-4. 输入 Lipro 账号手机号和密码
+或按以下步骤手动添加：
 
-如果后续修改了密码，请优先使用集成中的“重新配置”，不要直接删除集成。
+1. 打开 **设置** → **设备与服务** → **添加集成**。
+2. 搜索 **Lipro Smart Home**。
+3. 输入你的 Lipro 账号手机号与密码。
 
-## 🧩 常见使用
+> **提示：** 后续如修改了 Lipro 账号密码，请直接在集成卡片中使用 **重新配置**，无需删除并重新添加集成。
 
-### 📘 Blueprint
+## 常见使用
 
-- 人体感应开灯：
+### 自动化蓝图（Blueprints）
+
+- **人体感应开灯：**
   [![导入人体感应开灯 Blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/Exlany/lipro-hass/main/blueprints/automation/lipro/motion_light.yaml)
-- 设备离线告警：
+- **设备离线告警：**
   [![导入设备离线告警 Blueprint](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://raw.githubusercontent.com/Exlany/lipro-hass/main/blueprints/automation/lipro/device_offline_alert.yaml)
 
-手动导入路径：
+如需手动导入，请将 `blueprints/automation/lipro/` 中的文件复制到 Home Assistant 的 `config/blueprints/automation/lipro/` 目录。
 
-- 将 `blueprints/automation/lipro/` 中的文件复制到 `config/blueprints/automation/lipro/`
+### 常用服务
 
-### 🛠️ 常用服务
+| 服务名称 | 用途 |
+| --- | --- |
+| `lipro.refresh_devices` | 在 Lipro App 新增或删除设备后，手动刷新设备列表 |
+| `lipro.get_schedules` | 查询设备的按周重复定时任务 |
+| `lipro.add_schedule` | 为设备添加按周重复定时任务 |
+| `lipro.delete_schedules` | 按任务 ID 删除设备定时任务 |
+| `lipro.send_command` | 向设备发送原始云端命令（高级用法） |
 
-- `lipro.refresh_devices`：在 Lipro App 中新增或删除设备后刷新设备列表
-- `lipro.get_schedules`：查看按周重复的定时任务
-- `lipro.add_schedule`：新增按周重复的定时任务
-- `lipro.delete_schedules`：按 ID 删除定时任务
+## 集成选项
 
-## 🧪 选项
+可在 **设置** → **设备与服务** → **Lipro Smart Home** → **配置** 中随时调整：
 
-在集成选项中可以调整：
+- **基础选项：** 云端轮询间隔（`10–300 秒`）、MQTT 实时更新、插座功率监测、匿名设备与错误报告分享。
+- **高级选项：** 功率查询间隔（`30–300 秒`，默认 `300 秒`）、API 请求超时（`10–60 秒`）、调试模式（诊断与详细日志）、关灯调亮度/色温时自动开灯、强制用云端房间覆盖 HA 区域、命令执行结果校验，以及设备过滤（支持按家庭、型号、Wi-Fi SSID、设备 ID 过滤）。
 
-- 更新间隔
-- MQTT 实时更新
-- 支持插座的功率监测
-- 匿名设备/错误分享
-- 功率查询间隔
-- 请求超时
-- 调试模式
-- 关灯时调亮度或色温自动开灯
-- 云端房间同步到 Home Assistant 区域
-- 按家庭/型号/Wi-Fi SSID/设备 ID 过滤设备
+## 故障排查
 
-## 🩺 故障排查
+完整排查步骤请查阅 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。
 
-先看 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。
+快速自检：
 
-快速检查：
+- **设备未显示：** 先确认设备已在 Lipro App 中正常显示，再调用 `lipro.refresh_devices`。
+- **登录失败：** 确认手机号与密码在 Lipro App 中可正常登录，然后通过 **重新配置** 更新凭据。
+- **状态更新延迟：** 建议保持 MQTT 实时更新开启，必要时适当缩短轮询间隔。
 
-- 设备没出现：先确认设备已在 Lipro App 中，再执行 `lipro.refresh_devices`
-- 登录失败：确认手机号和密码在 Lipro App 中仍可正常使用
-- 状态更新慢：保持 MQTT 开启，必要时适当缩短轮询间隔
+本集成导出的 Home Assistant 诊断信息默认已脱敏，常规排障时可直接安全分享。
 
-本集成导出的 Home Assistant 诊断信息默认会做脱敏，常规支持场景下可以安全分享。
+## 已知限制
 
-## ⚠️ 已知限制
+- 依赖 Lipro 云端 API 工作，不支持纯本地控制。
+- 设备需先在 Lipro App 中完成配网，才能同步到 Home Assistant。
+- 网关设备仅作为桥接使用，不会单独生成 Home Assistant 实体。
+- 高频下发控制命令可能触发云端限流。
+- 具体可用实体与功能因设备型号而异。
 
-- 本集成通过 Lipro 云端 API 工作，不支持本地控制
-- 设备必须先在 Lipro App 中完成配对
-- 网关设备不会单独生成 Home Assistant 实体
-- 高频操作可能触发云端限流
-- 不同型号的能力会有差异
+## 支持与文档
 
-## 💬 反馈
+- **使用问题与缺陷反馈：** [SUPPORT.md](SUPPORT.md)
+- **安全漏洞上报：** [SECURITY.md](SECURITY.md)
+- **开发者与架构文档：** [docs/README.md](docs/README.md)
 
-- 使用问题或缺陷反馈：[SUPPORT.md](SUPPORT.md)
-- 安全问题：[SECURITY.md](SECURITY.md)
-- 开发文档入口：[docs/README.md](docs/README.md)
+## 免责声明
 
-## 📄 免责声明
-
-本项目基于对 Lipro 云端 API 的逆向分析实现，并非 Lipro 官方产品。
+本项目基于对 Lipro 云端 API 的逆向分析开发，属于社区开源项目，与 Lipro 官方无关联。
