@@ -6,6 +6,12 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
+from custom_components.lipro.const.config import (
+    CONF_DEVICE_FILTER_DID_MODE,
+    CONF_DEVICE_FILTER_SERIALS,
+    DEVICE_FILTER_MODE_OFF,
+)
+from custom_components.lipro.core.api import LiproConnectionError
 from custom_components.lipro.core.coordinator.runtime.device_runtime import (
     DeviceRuntime,
 )
@@ -69,6 +75,35 @@ async def test_device_runtime_refresh_devices_force(
     assert snapshot is not None
     assert len(snapshot.devices) == 1
     mock_client.get_devices.assert_awaited_once()
+
+
+async def test_device_runtime_uses_original_pagination_when_serial_filter_is_off(
+    mock_client, mock_auth_manager, mock_device_identity_index
+):
+    """Refresh unfiltered devices even when a saved serial list remains."""
+    mock_client.get_devices.side_effect = [
+        {
+            "devices": [
+                {"serial": "03ab000000000001", "deviceName": "Device 1", "type": 1},
+            ],
+            "has_more": True,
+        },
+        LiproConnectionError("Device list request timed out"),
+    ]
+    runtime = DeviceRuntime(
+        protocol=mock_client,
+        auth_manager=mock_auth_manager,
+        device_identity_index=mock_device_identity_index,
+        filter_config_options={
+            CONF_DEVICE_FILTER_DID_MODE: DEVICE_FILTER_MODE_OFF,
+            CONF_DEVICE_FILTER_SERIALS: ["03ab000000000002"],
+        },
+    )
+
+    snapshot = await runtime.refresh_devices()
+
+    assert set(snapshot.devices) == {"03ab000000000001"}
+    mock_client.get_devices.assert_awaited_once_with(offset=0, limit=100)
 
 
 @pytest.mark.asyncio
