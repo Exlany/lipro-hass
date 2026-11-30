@@ -13,6 +13,13 @@
           "remember_password_hash": "Store the password MD5 hash in Home Assistant storage to allow automatic re-login when refresh tokens expire. Disable to minimize local credential storage; you may need to re-authenticate manually later."
         }
       },
+      "select_devices": {
+        "title": "Select devices to import",
+        "description": "Home Assistant keeps this selection when refreshing the device list.",
+        "data": {
+          "devices": "Devices to import"
+        }
+      },
       "reauth_confirm": {
         "title": "Re-authenticate",
         "description": "Enter the password for {phone}.",
@@ -43,10 +50,13 @@
       "api_error": "Lipro API request failed",
       "invalid_entry": "Saved integration data is invalid. Remove and re-add the integration.",
       "invalid_response": "Received an invalid response from the Lipro server",
-      "unexpected_error": "An unexpected internal error occurred"
+      "unexpected_error": "An unexpected internal error occurred",
+      "device_discovery_failed": "Could not load the device list. Please try again.",
+      "no_device_selected": "Select at least one device."
     },
     "abort": {
       "already_configured": "This Lipro account is already configured",
+      "no_devices": "There are no devices to import. Add a device in the Lipro app and try again.",
       "reauth_successful": "Re-authentication successful",
       "reconfigure_successful": "Reconfiguration successful"
     }
@@ -90,7 +100,8 @@
           "device_filter_ssid_mode": "Filter by Wi-Fi SSID",
           "device_filter_ssid_list": "Wi-Fi SSID filter list",
           "device_filter_did_mode": "Filter by device ID",
-          "device_filter_did_list": "Device ID filter list"
+          "device_filter_did_list": "Device ID filter list",
+          "device_filter_serials": "Device serial numbers"
         },
         "data_description": {
           "power_query_interval": "How often to query outlet power data (30–300 seconds, default 300). Only applies when power monitoring is enabled.",
@@ -106,7 +117,8 @@
           "device_filter_ssid_mode": "Choose how to filter devices by Wi-Fi SSID: off, include, or exclude.",
           "device_filter_ssid_list": "Wi-Fi SSID values (case-insensitive; separate with commas, semicolons, or newlines).",
           "device_filter_did_mode": "Choose how to filter devices by ID: off, include, or exclude.",
-          "device_filter_did_list": "Device identifiers (did, deviceDid, deviceId, iotDeviceId, or serial; case-insensitive; separate with commas, semicolons, or newlines)."
+          "device_filter_did_list": "Device identifiers (did, deviceDid, deviceId, iotDeviceId, or serial; case-insensitive; separate with commas, semicolons, or newlines).",
+          "device_filter_serials": "Add each exact device serial number as a separate item."
         }
       }
     }

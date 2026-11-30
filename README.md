@@ -9,11 +9,11 @@
 `lipro-hass` integrates Lipro smart home devices into Home Assistant through the Lipro cloud service, supporting lights, curtains, fans, switches, outlets, bathroom heaters, sensors, and firmware updates.
 
 - **Minimum Home Assistant version:** `2026.10.4`
-- **Integration version:** `1.0.4`
+- **Integration version:** `1.1.0`
 
 ## Features
 
-- **Automatic Device Sync:** Discovers and syncs devices already paired in the Lipro app, with optional cloud-room to Home Assistant area mapping.
+- **Device Selection and Sync.** Choose devices paired in the Lipro app and optionally map their rooms to Home Assistant areas.
 - **Real-Time Updates:** Uses MQTT push for instant state updates, with cloud polling as a reliable fallback.
 - **Broad Device Coverage:** Supports lights, covers, switches, fans, bathroom heaters, binary sensors, power/energy sensors, preset selects, and OTA firmware updates.
 - **Ready-to-Use Blueprints:** Includes automation blueprints for motion-activated lighting and device offline alerts.
@@ -80,6 +80,9 @@ Or configure manually:
 1. Go to **Settings** → **Devices & Services** → **Add Integration**.
 2. Search for **Lipro Smart Home**.
 3. Enter your Lipro account phone number and password.
+4. Select the devices you want to import and confirm. The integration uses this selection for later refreshes.
+
+To add devices later, update **Device serial numbers** under **Configure → Show advanced settings**.
 
 > **Tip:** If you change your Lipro account password later, use **Reconfigure** on the integration card instead of deleting and re-adding the integration.
 

@@ -6,7 +6,7 @@
 
 | 你想做什么 | 推荐入口 | 说明 |
 | --- | --- | --- |
-| 安装、配置与日常使用 | [README_zh.md](../README_zh.md) / [README.md](../README.md) | 面向最终用户的完整上手指南 |
+| 安装、配置与日常使用 | [README_zh.md](../README_zh.md) / [README.md](../README.md) | 包含初次登录与选择要导入的设备 |
 | 排障、开启日志与导出诊断 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | 常见故障自查与诊断信息收集 |
 | 提问、反馈与支持渠道 | [SUPPORT.md](../SUPPORT.md) | 问题反馈方式与建议附带的上下文 |
 | 参与开发与提交 PR | [CONTRIBUTING.md](../CONTRIBUTING.md) | 本地开发环境、测试与 CI 校验规范 |

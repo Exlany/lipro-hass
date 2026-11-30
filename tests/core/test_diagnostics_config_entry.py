@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from custom_components.lipro.const.config import CONF_DEVICE_FILTER_SERIALS
 from custom_components.lipro.control.diagnostics_surface import (
     DiagnosticsPayload,
     DiagnosticsValue,
@@ -87,7 +88,10 @@ class TestAsyncGetConfigEntryDiagnostics:
             "user_id": 10001,
             "safe_value": "ok",
         }
-        entry.options = {"debug_mode": False}
+        entry.options = {
+            "debug_mode": False,
+            CONF_DEVICE_FILTER_SERIALS: ["03ab000000000001"],
+        }
 
         share_manager = MagicMock()
         share_manager.is_enabled = True
@@ -115,6 +119,9 @@ class TestAsyncGetConfigEntryDiagnostics:
         assert entry_data["phone"] == "**REDACTED**"
         assert entry_data["access_token"] == "**REDACTED**"
         assert entry_data["safe_value"] == "ok"
+        assert _diag_payload(entry_view["options"])[CONF_DEVICE_FILTER_SERIALS] == (
+            "**REDACTED**"
+        )
         assert coordinator_view["device_count"] == 1
         assert coordinator_view["mqtt_connected"] is True
         assert coordinator_view["failure_summary"] == {

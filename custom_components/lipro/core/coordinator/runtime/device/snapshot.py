@@ -6,6 +6,10 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
+from custom_components.lipro.const.api import (
+    DEVICE_LIST_PAGE_SIZE,
+    MAX_DEVICE_LIST_PAGES,
+)
 from custom_components.lipro.core.api import (
     LiproApiError,
     LiproAuthError,
@@ -40,7 +44,6 @@ if TYPE_CHECKING:
     from .filter import DeviceFilter
 
 _LOGGER = logging.getLogger(__name__)
-_DEFAULT_DEVICE_PAGE_SIZE = 100
 
 
 class SnapshotProtocolPort(Protocol):
@@ -102,10 +105,10 @@ class SnapshotBuilder:
 
     async def _fetch_device_page(self, *, page: int) -> tuple[list[DeviceRow], bool]:
         """Fetch one device page through the formal canonical contract."""
-        offset = (page - 1) * _DEFAULT_DEVICE_PAGE_SIZE
+        offset = (page - 1) * DEVICE_LIST_PAGE_SIZE
         response = await self._protocol.get_devices(
             offset=offset,
-            limit=_DEFAULT_DEVICE_PAGE_SIZE,
+            limit=DEVICE_LIST_PAGE_SIZE,
         )
         devices_payload = response.get("devices", [])
         if not isinstance(devices_payload, list):
@@ -126,10 +129,13 @@ class SnapshotBuilder:
             raw_devices.append(row)
 
         devices_data = cast(list[DeviceRow], [dict(row) for row in raw_devices])
-        return devices_data, canonical_page_has_more(
-            offset=offset,
-            devices_data=raw_devices,
-            total=response.get("total"),
+        return devices_data, response.get(
+            "has_more",
+            canonical_page_has_more(
+                offset=offset,
+                devices_data=raw_devices,
+                total=response.get("total"),
+            ),
         )
 
     def __init__(
@@ -173,9 +179,6 @@ class SnapshotBuilder:
                     page=page,
                     cause_type=type(err).__name__,
                 ) from err
-
-            if not devices_data:
-                break
 
             all_devices.extend((page, row) for row in devices_data)
             if not has_more:
@@ -264,7 +267,7 @@ class SnapshotBuilder:
     async def build_full_snapshot(
         self,
         *,
-        max_pages: int = 50,
+        max_pages: int = MAX_DEVICE_LIST_PAGES,
     ) -> FetchedDeviceSnapshot:
         """Build complete device snapshot from paginated API."""
         all_devices = await self._collect_snapshot_pages(max_pages=max_pages)

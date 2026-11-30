@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
@@ -114,6 +115,28 @@ async def test_snapshot_builder_build_full_snapshot_multiple_pages(
         call(offset=0, limit=100),
         call(offset=100, limit=100),
     ]
+
+
+async def test_snapshot_builder_rejects_an_unfinished_catalog(
+    snapshot_builder, mock_client
+):
+    """An empty page with more pages cannot complete the snapshot."""
+    mock_client.get_devices.return_value = {"devices": [], "has_more": True}
+
+    with pytest.raises(RuntimeSnapshotRefreshRejectedError) as exc_info:
+        await snapshot_builder.build_full_snapshot(max_pages=1)
+
+    assert exc_info.value.stage == "pagination_limit"
+
+
+async def test_snapshot_builder_propagates_device_page_cancellation(
+    snapshot_builder, mock_client
+):
+    """Cancellation of a catalog request should stop the snapshot build."""
+    mock_client.get_devices.side_effect = asyncio.CancelledError
+
+    with pytest.raises(asyncio.CancelledError):
+        await snapshot_builder.build_full_snapshot()
 
 
 @pytest.mark.asyncio

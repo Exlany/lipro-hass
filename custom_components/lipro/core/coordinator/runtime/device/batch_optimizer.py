@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import logging
-from typing import Final
 
-from custom_components.lipro.const.api import MAX_DEVICES_PER_QUERY
+from custom_components.lipro.const.api import (
+    MAX_DEVICE_LIST_PAGES,
+    MAX_DEVICES_PER_QUERY,
+)
 
 _LOGGER = logging.getLogger(__name__)
-
-# Defensive cap for malformed pagination responses that never terminate.
-MAX_DEVICE_LIST_PAGES: Final[int] = 50
 
 
 class DeviceBatchOptimizer:

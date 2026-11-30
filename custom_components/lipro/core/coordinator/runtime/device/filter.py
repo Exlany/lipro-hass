@@ -14,6 +14,7 @@ from custom_components.lipro.const.config import (
     CONF_DEVICE_FILTER_HOME_MODE,
     CONF_DEVICE_FILTER_MODEL_LIST,
     CONF_DEVICE_FILTER_MODEL_MODE,
+    CONF_DEVICE_FILTER_SERIALS,
     CONF_DEVICE_FILTER_SSID_LIST,
     CONF_DEVICE_FILTER_SSID_MODE,
     DEVICE_FILTER_MODE_EXCLUDE,
@@ -22,6 +23,7 @@ from custom_components.lipro.const.config import (
 )
 
 from ....device_filter_codec import (
+    coerce_device_filter_serials,
     normalize_device_filter_mode,
     parse_device_filter_values,
 )
@@ -53,6 +55,7 @@ class DeviceFilterConfig:
     model: DeviceFilterRule = field(default_factory=DeviceFilterRule)
     ssid: DeviceFilterRule = field(default_factory=DeviceFilterRule)
     did: DeviceFilterRule = field(default_factory=DeviceFilterRule)
+    did_matches_serial: bool = False
 
 
 class DeviceFilter:
@@ -78,11 +81,16 @@ class DeviceFilter:
         if not self._has_active_filter():
             return True
 
+        extract_did = (
+            _extract_serial_values
+            if self._config.did_matches_serial
+            else _extract_did_values
+        )
         for rule, extractor in (
             (self._config.home, _extract_home_values),
             (self._config.model, _extract_model_values),
             (self._config.ssid, _collect_ssid_values),
-            (self._config.did, _extract_did_values),
+            (self._config.did, extract_did),
         ):
             if rule.mode == DEVICE_FILTER_MODE_OFF:
                 continue
@@ -242,6 +250,12 @@ def _extract_did_values(device_data: Mapping[str, object]) -> set[str]:
     )
 
 
+def _extract_serial_values(device_data: Mapping[str, object]) -> set[str]:
+    """Match the selected canonical serial without considering aliases."""
+    serial = device_data.get("serial")
+    return {serial} if isinstance(serial, str) else set()
+
+
 def parse_filter_config(options: Mapping[str, PropertyValue]) -> DeviceFilterConfig:
     """Parse device filter configuration from config entry options.
 
@@ -251,6 +265,8 @@ def parse_filter_config(options: Mapping[str, PropertyValue]) -> DeviceFilterCon
     Returns:
         Parsed DeviceFilterConfig
     """
+    serials = coerce_device_filter_serials(options.get(CONF_DEVICE_FILTER_SERIALS))
+    did_mode = str(options.get(CONF_DEVICE_FILTER_DID_MODE, DEVICE_FILTER_MODE_OFF))
     return DeviceFilterConfig(
         home=_parse_filter_rule(
             mode=str(options.get(CONF_DEVICE_FILTER_HOME_MODE, DEVICE_FILTER_MODE_OFF)),
@@ -266,10 +282,18 @@ def parse_filter_config(options: Mapping[str, PropertyValue]) -> DeviceFilterCon
             mode=str(options.get(CONF_DEVICE_FILTER_SSID_MODE, DEVICE_FILTER_MODE_OFF)),
             list_str=str(options.get(CONF_DEVICE_FILTER_SSID_LIST, "")),
         ),
-        did=_parse_filter_rule(
-            mode=str(options.get(CONF_DEVICE_FILTER_DID_MODE, DEVICE_FILTER_MODE_OFF)),
-            list_str=str(options.get(CONF_DEVICE_FILTER_DID_LIST, "")),
+        did=(
+            DeviceFilterRule(
+                mode=normalize_device_filter_mode(did_mode),
+                values=frozenset(serials),
+            )
+            if serials is not None
+            else _parse_filter_rule(
+                mode=did_mode,
+                list_str=str(options.get(CONF_DEVICE_FILTER_DID_LIST, "")),
+            )
         ),
+        did_matches_serial=serials is not None,
     )
 
 

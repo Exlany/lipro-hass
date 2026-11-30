@@ -12,6 +12,7 @@ from custom_components.lipro.const.config import (
     DEFAULT_SCAN_INTERVAL,
     MAX_DEVICE_FILTER_LIST_ITEMS,
 )
+from custom_components.lipro.core.device_filter_codec import parse_device_filter_values
 from custom_components.lipro.flow.options_flow import (
     _coerce_device_filter_list_option,
     _extract_persisted_options,
@@ -48,6 +49,14 @@ def test_coerce_device_filter_list_option_normalizes_newlines_and_semicolons() -
     result = _coerce_device_filter_list_option("Home A\r\nHome B; Home C")
 
     assert result == "Home A, Home B, Home C"
+
+
+def test_parse_legacy_filter_values_normalizes_iterable_options() -> None:
+    assert parse_device_filter_values(["Device A; Device B", "DEVICE C"]) == {
+        "device a",
+        "device b",
+        "device c",
+    }
 
 
 def test_resolve_bool_option_default_rejects_non_bool_values() -> None:

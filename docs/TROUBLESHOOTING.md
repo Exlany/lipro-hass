@@ -43,8 +43,10 @@ logger:
 
 - Confirm the device is already paired and visible in the Lipro app.
   确认设备已在 Lipro App 中完成配网并正常显示。
-- Call the `lipro.refresh_devices` service or reload the integration after adding new hardware.
-  新增硬件后，调用 `lipro.refresh_devices` 服务或重载集成。
+- If you selected devices during setup, add the new device's serial number under **Device serial numbers** in the advanced settings.
+  如果初次配置时选择了设备，请在高级设置的 **设备序列号** 中加入新设备的序列号。
+- Call `lipro.refresh_devices` or reload the integration to refresh the list.
+  调用 `lipro.refresh_devices` 服务或重载集成即可刷新设备列表。
 - Check your **Advanced Settings → Device Filters** (Home, Model, Wi-Fi SSID, Device ID) to make sure the device was not filtered out.
   检查 **高级设置 → 设备过滤**（家庭、型号、Wi-Fi SSID、设备 ID），确认设备未被误过滤。
 - Gateway devices act as bridges only and do not create standalone Home Assistant entities.

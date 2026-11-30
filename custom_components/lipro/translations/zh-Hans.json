@@ -13,6 +13,13 @@
           "remember_password_hash": "开启后会在 Home Assistant 本地存储密码的 MD5 哈希值，以便刷新令牌过期时自动重新登录。关闭可减少本地凭据留存，但后续可能需要手动重新认证。"
         }
       },
+      "select_devices": {
+        "title": "选择要导入的设备",
+        "description": "后续刷新设备列表时，Home Assistant 会沿用这次选择。",
+        "data": {
+          "devices": "要导入的设备"
+        }
+      },
       "reauth_confirm": {
         "title": "重新认证",
         "description": "请输入 {phone} 的密码。",
@@ -43,10 +50,13 @@
       "api_error": "Lipro API 请求失败",
       "invalid_entry": "已保存的集成数据无效，请删除后重新添加该集成。",
       "invalid_response": "Lipro 服务器返回了无效响应",
-      "unexpected_error": "发生意外内部错误"
+      "unexpected_error": "发生意外内部错误",
+      "device_discovery_failed": "无法获取设备列表，请重试。",
+      "no_device_selected": "请至少选择一台设备。"
     },
     "abort": {
       "already_configured": "该 Lipro 账号已配置",
+      "no_devices": "没有可导入的设备，请先在 Lipro App 中添加设备后再试。",
       "reauth_successful": "重新认证成功",
       "reconfigure_successful": "重新配置成功"
     }
@@ -90,7 +100,8 @@
           "device_filter_ssid_mode": "按 Wi-Fi SSID 过滤",
           "device_filter_ssid_list": "Wi-Fi SSID 过滤列表",
           "device_filter_did_mode": "按设备 ID 过滤",
-          "device_filter_did_list": "设备 ID 过滤列表"
+          "device_filter_did_list": "设备 ID 过滤列表",
+          "device_filter_serials": "设备序列号"
         },
         "data_description": {
           "power_query_interval": "查询插座功率数据的间隔（30–300 秒，默认 300 秒）。仅在启用功率监测时生效。",
@@ -106,7 +117,8 @@
           "device_filter_ssid_mode": "选择按 Wi-Fi SSID 过滤的方式：关闭、仅包含或排除。",
           "device_filter_ssid_list": "填写 Wi-Fi 名称（不区分大小写，支持逗号、分号或换行分隔）。",
           "device_filter_did_mode": "选择按设备 ID 过滤的方式：关闭、仅包含或排除。",
-          "device_filter_did_list": "填写设备标识（did、deviceDid、deviceId、iotDeviceId 或 serial；不区分大小写，支持逗号、分号或换行分隔）。"
+          "device_filter_did_list": "填写设备标识（did、deviceDid、deviceId、iotDeviceId 或 serial；不区分大小写，支持逗号、分号或换行分隔）。",
+          "device_filter_serials": "逐项填写设备的完整序列号，区分大小写。"
         }
       }
     }
