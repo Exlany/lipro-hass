@@ -50,7 +50,11 @@ def test_apply_token_payload_and_clear_install_token() -> None:
         )
         is True
     )
-    assert (client.install_token, client.token_expires_at, client.token_refresh_after) == (
+    assert (
+        client.install_token,
+        client.token_expires_at,
+        client.token_refresh_after,
+    ) == (
         "tok-2",
         456,
         123,
