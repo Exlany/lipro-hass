@@ -143,6 +143,10 @@ MAX_MQTT_CACHE_SIZE: Final = 500
 # Max devices per status query
 MAX_DEVICES_PER_QUERY: Final = 100
 
+# Device catalog pagination
+DEVICE_LIST_PAGE_SIZE: Final = 100
+MAX_DEVICE_LIST_PAGES: Final = 50
+
 # MQTT configuration (Aliyun MQTT)
 MQTT_BROKER_HOST: Final = "post-cn-li93yvd5304.mqtt.aliyuncs.com"
 MQTT_BROKER_PORT: Final = 8883

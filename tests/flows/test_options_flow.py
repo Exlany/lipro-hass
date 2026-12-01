@@ -21,6 +21,7 @@ from custom_components.lipro.const.config import (
     CONF_DEVICE_FILTER_HOME_MODE,
     CONF_DEVICE_FILTER_MODEL_LIST,
     CONF_DEVICE_FILTER_MODEL_MODE,
+    CONF_DEVICE_FILTER_SERIALS,
     CONF_DEVICE_FILTER_SSID_LIST,
     CONF_DEVICE_FILTER_SSID_MODE,
     CONF_LIGHT_TURN_ON_ON_ADJUST,
@@ -42,7 +43,7 @@ from custom_components.lipro.const.config import (
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
-from .support import _get_schema_marker
+from .support import _get_schema_field, _get_schema_marker
 
 
 async def test_options_flow(
@@ -81,6 +82,46 @@ async def test_options_flow(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"]["scan_interval"] == 60
     assert CONF_LIGHT_TURN_ON_ON_ADJUST not in result["data"]
+
+
+async def test_options_flow_edits_selected_serials(hass: HomeAssistant) -> None:
+    """Normalize IoT serials and preserve other exact serials on save."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        options={
+            CONF_DEVICE_FILTER_DID_MODE: DEVICE_FILTER_MODE_INCLUDE,
+            CONF_DEVICE_FILTER_SERIALS: ["1", "A;B"],
+        },
+    )
+    entry.add_to_hass(hass)
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"show_advanced": True}
+    )
+    assert result["step_id"] == "advanced"
+    schema = result["data_schema"]
+    assert schema is not None
+    serial_selector = _get_schema_field(schema, CONF_DEVICE_FILTER_SERIALS)
+    assert serial_selector is not None
+    assert serial_selector.config["multiple"]
+    assert _get_schema_field(schema, CONF_DEVICE_FILTER_DID_LIST) is None
+    assert _get_schema_marker(schema, CONF_DEVICE_FILTER_SERIALS).default() == [
+        "1",
+        "A;B",
+    ]
+
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {CONF_DEVICE_FILTER_SERIALS: ["1", "A;B", " 03AB5CCD7C000001 "]},
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_DEVICE_FILTER_SERIALS] == [
+        "1",
+        "A;B",
+        "03ab5ccd7c000001",
+    ]
+    assert result["data"][CONF_DEVICE_FILTER_DID_MODE] == DEVICE_FILTER_MODE_INCLUDE
 
 
 async def test_options_flow_normalizes_device_filter_modes_case_on_save(

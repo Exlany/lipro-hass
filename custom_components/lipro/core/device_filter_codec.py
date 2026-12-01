@@ -13,6 +13,7 @@ from ..const.config import (
     MAX_DEVICE_FILTER_LIST_CHARS,
     MAX_DEVICE_FILTER_LIST_ITEMS,
 )
+from .utils.identifiers import normalize_iot_device_id
 
 _DEVICE_FILTER_MODE_VALUES: frozenset[str] = frozenset(
     {
@@ -84,8 +85,20 @@ def parse_device_filter_values(value: object) -> frozenset[str]:
     return frozenset(token.lower() for token in tokens)
 
 
+def coerce_device_filter_serials(value: object) -> list[str] | None:
+    """Normalize serials while distinguishing a missing list from an empty one."""
+    if not isinstance(value, list):
+        return None
+    return [
+        normalize_iot_device_id(serial) or serial.strip()
+        for serial in value
+        if isinstance(serial, str) and serial.strip()
+    ]
+
+
 __all__ = [
     "coerce_device_filter_list_text",
+    "coerce_device_filter_serials",
     "normalize_device_filter_mode",
     "parse_device_filter_values",
     "split_device_filter_text",
