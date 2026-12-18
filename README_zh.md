@@ -60,7 +60,7 @@ wget -qO- https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh | 
 如需固定安装指定版本，可传入 Release Tag：
 
 ```bash
-ARCHIVE_TAG=v1.0.4 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
+ARCHIVE_TAG=v1.0.5 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
 ```
 
 ### 方式三：手动安装

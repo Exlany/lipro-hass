@@ -848,3 +848,14 @@ async def test_form_already_configured(
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def test_import_steps_require_prepared_state() -> None:
+    """Import steps reject invocation before login prepares device import state."""
+    flow = LiproConfigFlow()
+
+    with pytest.raises(RuntimeError, match="Device import state was not prepared"):
+        await flow.async_step_import_all()
+
+    with pytest.raises(RuntimeError, match="Device import state was not prepared"):
+        await flow.async_step_select_devices()

@@ -60,7 +60,7 @@ wget -qO- https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh | 
 To install a specific release tag:
 
 ```bash
-ARCHIVE_TAG=v1.0.4 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
+ARCHIVE_TAG=v1.0.5 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
 ```
 
 ### Option 3: Manual Installation
