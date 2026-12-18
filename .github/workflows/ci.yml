@@ -49,7 +49,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@eb0c6b3896f14ea099ae7b18aab3482002f6dfec
         with:
           enable-cache: true
 
@@ -95,7 +95,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@eb0c6b3896f14ea099ae7b18aab3482002f6dfec
         with:
           enable-cache: true
 
@@ -168,7 +168,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@eb0c6b3896f14ea099ae7b18aab3482002f6dfec
         with:
           enable-cache: true
 
@@ -332,7 +332,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@eb0c6b3896f14ea099ae7b18aab3482002f6dfec
         with:
           enable-cache: true
 
@@ -396,7 +396,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@eb0c6b3896f14ea099ae7b18aab3482002f6dfec
         with:
           enable-cache: true
 
@@ -458,7 +458,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@eb0c6b3896f14ea099ae7b18aab3482002f6dfec
         with:
           enable-cache: true
 
