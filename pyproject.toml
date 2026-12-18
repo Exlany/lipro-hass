@@ -58,6 +58,14 @@ Support = "https://github.com/Exlany/lipro-hass/blob/main/SUPPORT.md"
 Security = "https://github.com/Exlany/lipro-hass/blob/main/SECURITY.md"
 Changelog = "https://github.com/Exlany/lipro-hass/blob/main/CHANGELOG.md"
 
+[tool.uv]
+# Override transitive pillow==12.3.0 pinned by homeassistant==2026.10.4 (dev extra)
+# to remediate CVE/GHSA alerts fixed in pillow>=13.0.0 until
+# pytest-homeassistant-custom-component supports HA >= 2026.11.1.
+override-dependencies = [
+    "pillow>=13.0.0",
+]
+
 [tool.setuptools]
 include-package-data = true
 
