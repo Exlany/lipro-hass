@@ -19,6 +19,7 @@ from ..const.config import (
     CONF_DEVICE_FILTER_HOME_MODE,
     CONF_DEVICE_FILTER_MODEL_LIST,
     CONF_DEVICE_FILTER_MODEL_MODE,
+    CONF_DEVICE_FILTER_SERIALS,
     CONF_DEVICE_FILTER_SSID_LIST,
     CONF_DEVICE_FILTER_SSID_MODE,
     CONF_ENABLE_POWER_MONITORING,
@@ -52,6 +53,7 @@ from ..const.config import (
 )
 from ..core.device_filter_codec import (
     coerce_device_filter_list_text,
+    coerce_device_filter_serials,
     normalize_device_filter_mode,
     split_device_filter_text,
 )
@@ -128,7 +130,7 @@ _DEVICE_FILTER_OPTION_PAIRS: tuple[tuple[str, str], ...] = (
     (CONF_DEVICE_FILTER_DID_MODE, CONF_DEVICE_FILTER_DID_LIST),
 )
 
-type PersistedOptionValue = bool | int | str
+type PersistedOptionValue = bool | int | str | list[str]
 type PersistedOptions = dict[str, PersistedOptionValue]
 type OptionsMapping = Mapping[str, object]
 type OptionsSchema = dict[vol.Marker, object]
@@ -246,6 +248,19 @@ def _add_device_filter_option_fields(
                 ),
             )
         ] = vol.In(_DEVICE_FILTER_MODE_VALUES)
+        if (
+            list_key == CONF_DEVICE_FILTER_DID_LIST
+            and (
+                serials := coerce_device_filter_serials(
+                    options.get(CONF_DEVICE_FILTER_SERIALS)
+                )
+            )
+            is not None
+        ):
+            schema[vol.Optional(CONF_DEVICE_FILTER_SERIALS, default=serials)] = (
+                text_selector(multiple=True)
+            )
+            continue
         schema[
             vol.Optional(
                 list_key,
@@ -280,6 +295,13 @@ def _extract_persisted_options(user_input: OptionsMapping) -> PersistedOptions:
                 if isinstance(value, str)
                 else _coerce_device_filter_list_option(value)
             )
+
+    if (
+        serials := coerce_device_filter_serials(
+            user_input.get(CONF_DEVICE_FILTER_SERIALS)
+        )
+    ) is not None:
+        extracted[CONF_DEVICE_FILTER_SERIALS] = serials
 
     return extracted
 

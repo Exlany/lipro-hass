@@ -6,6 +6,7 @@ from collections.abc import Mapping
 import logging
 from typing import TYPE_CHECKING
 
+from custom_components.lipro.const.config import DEVICE_FILTER_MODE_OFF
 from custom_components.lipro.core.api import (
     LiproApiError,
     LiproAuthError,
@@ -67,6 +68,11 @@ class DeviceRuntime:
             protocol=protocol,
             device_identity_index=device_identity_index,
             device_filter=self._device_filter,
+            # Enabled serial filters may need devices discovered via has_more.
+            follow_has_more=(
+                filter_config.did_matches_serial
+                and filter_config.did.mode != DEVICE_FILTER_MODE_OFF
+            ),
         )
 
         self._last_snapshot: FetchedDeviceSnapshot | None = None

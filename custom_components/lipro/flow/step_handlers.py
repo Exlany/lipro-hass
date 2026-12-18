@@ -39,14 +39,14 @@ class UserStepFlow(Protocol):
     ) -> AuthSessionSnapshot | None:
         """Attempt one login and populate translated errors on failure."""
 
-    async def _async_create_user_entry(
+    async def _async_prepare_device_import(
         self,
         submission: UserFlowSubmission,
         *,
         phone_id: str,
         auth_session: AuthSessionSnapshot,
     ) -> ConfigFlowResult:
-        """Create one config entry from a successful user-step login."""
+        """Offer import modes after a successful user-step login."""
 
     def _set_invalid_auth_session_error(
         self,
@@ -195,7 +195,7 @@ async def async_handle_user_step(
         return flow._show_user_form(errors)
 
     try:
-        return await flow._async_create_user_entry(
+        return await flow._async_prepare_device_import(
             submission,
             phone_id=phone_id,
             auth_session=auth_session,

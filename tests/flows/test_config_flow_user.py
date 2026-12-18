@@ -18,18 +18,79 @@ from custom_components.lipro.config_flow import LiproConfigFlow
 from custom_components.lipro.const.base import DOMAIN
 from custom_components.lipro.const.config import (
     CONF_COMMAND_RESULT_VERIFY,
+    CONF_DEVICE_FILTER_DID_MODE,
+    CONF_DEVICE_FILTER_SERIALS,
     CONF_PASSWORD_HASH,
     CONF_PHONE,
     CONF_PHONE_ID,
     CONF_REMEMBER_PASSWORD_HASH,
 )
-from custom_components.lipro.core.api import LiproApiError, LiproAuthError
-from custom_components.lipro.core.auth import AuthSessionSnapshot
+from custom_components.lipro.core.api import (
+    LiproApiError,
+    LiproAuthError,
+    LiproConnectionError,
+)
+from custom_components.lipro.core.auth import AuthSessionSnapshot, LiproAuthManager
+from custom_components.lipro.core.coordinator.runtime.device_runtime import (
+    DeviceRuntime,
+)
+from custom_components.lipro.core.device.identity_index import DeviceIdentityIndex
 from custom_components.lipro.flow.login import ConfigEntryLoginProjection
 from homeassistant import config_entries
 from homeassistant.const import CONF_PASSWORD
 from homeassistant.core import HomeAssistant
-from homeassistant.data_entry_flow import AbortFlow, FlowResultType
+from homeassistant.data_entry_flow import AbortFlow, FlowResultType, InvalidData
+from tests.flows.support import _get_schema_field
+
+_LOGIN_INPUT = {CONF_PHONE: "13800000000", CONF_PASSWORD: "testpassword"}
+_MANUAL_IMPORT = {"next_step_id": "select_devices"}
+_ONE_DEVICE_PAGE = {
+    "devices": [{"serial": "03ab000000000001", "deviceName": "Test light", "type": 1}],
+    "has_more": False,
+}
+
+
+async def test_form_user_can_import_all_without_loading_device_choices(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    mock_lipro_client: MagicMock,
+) -> None:
+    """Create and refresh an unfiltered entry using the original setup path."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _LOGIN_INPUT
+    )
+
+    assert result["type"] is FlowResultType.MENU
+    assert result["step_id"] == "import_mode"
+    assert result["menu_options"] == ["import_all", "select_devices"]
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "import_all"}
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["user_id"] == 10001
+    assert result["data"]["access_token"] == "test_access_token"
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert entry.options == {CONF_COMMAND_RESULT_VERIFY: True}
+    mock_lipro_client.get_devices.assert_not_awaited()
+
+    mock_lipro_client.get_devices.side_effect = [
+        {**_ONE_DEVICE_PAGE, "has_more": True},
+        LiproConnectionError("Device list request timed out"),
+    ]
+    runtime = DeviceRuntime(
+        protocol=mock_lipro_client,
+        auth_manager=LiproAuthManager(mock_lipro_client),
+        device_identity_index=DeviceIdentityIndex(),
+        filter_config_options=entry.options,
+    )
+    assert set((await runtime.refresh_devices()).devices) == {"03ab000000000001"}
+    mock_lipro_client.get_devices.assert_awaited_once_with(offset=0, limit=100)
 
 
 async def test_form_user(
@@ -37,7 +98,38 @@ async def test_form_user(
     mock_setup_entry: AsyncMock,
     mock_lipro_client,
 ) -> None:
-    """Test user config flow shows form and creates entry."""
+    """Select a subset across cloud pages before importing any devices."""
+    first_page = {
+        "devices": [
+            {"serial": "1", "deviceId": 2, "deviceName": "Desk light", "type": 1},
+            {
+                "serial": "03ab000000000002",
+                "deviceId": 1,
+                "deviceName": "Ceiling light",
+                "roomName": "Living room",
+                "type": 1,
+            },
+            {
+                "serial": "03ab000000000004",
+                "deviceName": "Gateway",
+                "type": 11,
+            },
+        ],
+        "has_more": True,
+    }
+    second_page = {
+        "devices": [
+            {
+                "serial": "03ab000000000003",
+                "deviceName": "Ceiling light",
+                "roomName": "Bedroom",
+                "type": 1,
+                "online": False,
+            },
+        ],
+        "has_more": False,
+    }
+    mock_lipro_client.get_devices.side_effect = [first_page, second_page]
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
@@ -47,11 +139,34 @@ async def test_form_user(
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
+        {**_LOGIN_INPUT, CONF_REMEMBER_PASSWORD_HASH: True},
+    )
+    assert result["type"] is FlowResultType.MENU
+    mock_lipro_client.get_devices.assert_not_awaited()
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _MANUAL_IMPORT
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "select_devices"
+    assert not hass.config_entries.async_entries(DOMAIN)
+    schema = result["data_schema"]
+    assert schema is not None
+    selector = _get_schema_field(schema, "devices")
+    assert selector.config["options"] == [
+        {"value": "1", "label": "Desk light (1)"},
         {
-            CONF_PHONE: "13800000000",
-            CONF_PASSWORD: "testpassword",
-            CONF_REMEMBER_PASSWORD_HASH: True,
+            "value": "03ab000000000002",
+            "label": "Living room / Ceiling light (03ab000000000002)",
         },
+        {
+            "value": "03ab000000000003",
+            "label": "Bedroom / Ceiling light (03ab000000000003)",
+        },
+    ]
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"devices": ["1", "03ab000000000003"]},
     )
     await hass.async_block_till_done()
 
@@ -67,17 +182,31 @@ async def test_form_user(
     assert CONF_PHONE_ID in result["data"]
     created_entry = hass.config_entries.async_entries(DOMAIN)[0]
     assert created_entry.options[CONF_COMMAND_RESULT_VERIFY] is True
+    assert created_entry.options[CONF_DEVICE_FILTER_DID_MODE] == "include"
     assert len(mock_setup_entry.mock_calls) == 1
     mock_lipro_client.login.assert_awaited_once()
     assert mock_lipro_client.login.await_args.kwargs["password_is_hashed"] is True
+
+    mock_lipro_client.get_devices.side_effect = [first_page, second_page]
+    runtime = DeviceRuntime(
+        protocol=mock_lipro_client,
+        auth_manager=LiproAuthManager(mock_lipro_client),
+        device_identity_index=DeviceIdentityIndex(),
+        filter_config_options=created_entry.options,
+    )
+    assert set((await runtime.refresh_devices()).devices) == {
+        "1",
+        "03ab000000000003",
+    }
 
 
 async def test_form_user_without_remember_password_does_not_store_hash(
     hass: HomeAssistant,
     mock_setup_entry: AsyncMock,
-    mock_lipro_client,
+    mock_lipro_client: MagicMock,
 ) -> None:
     """Remember-password toggle should control whether password hash is persisted."""
+    mock_lipro_client.get_devices.return_value = _ONE_DEVICE_PAGE
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
@@ -86,17 +215,186 @@ async def test_form_user_without_remember_password_does_not_store_hash(
 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"],
-        {
-            CONF_PHONE: "13800000000",
-            CONF_PASSWORD: "testpassword",
-            CONF_REMEMBER_PASSWORD_HASH: False,
-        },
+        {**_LOGIN_INPUT, CONF_REMEMBER_PASSWORD_HASH: False},
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _MANUAL_IMPORT
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"devices": ["03ab000000000001"]}
     )
     await hass.async_block_till_done()
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_REMEMBER_PASSWORD_HASH] is False
     assert CONF_PASSWORD_HASH not in result["data"]
+
+
+async def test_form_user_requires_at_least_one_device(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    mock_lipro_client: MagicMock,
+) -> None:
+    """Keep the selection open when no device is selected."""
+    mock_lipro_client.get_devices.return_value = _ONE_DEVICE_PAGE
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _LOGIN_INPUT
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _MANUAL_IMPORT
+    )
+    assert result["step_id"] == "select_devices"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"devices": []}
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"devices": "no_device_selected"}
+    with pytest.raises(InvalidData):
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"devices": ["unknown-device"]}
+        )
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+
+async def test_form_user_aborts_when_catalog_has_no_devices(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    mock_lipro_client: MagicMock,
+) -> None:
+    """Manual import reports an empty catalog."""
+    mock_lipro_client.get_devices.return_value = {"devices": [], "has_more": False}
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _LOGIN_INPUT
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _MANUAL_IMPORT
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "no_devices"
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+
+async def test_form_user_can_retry_after_device_discovery_failure(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    mock_lipro_client: MagicMock,
+) -> None:
+    """A failed catalog request can be retried without creating an entry."""
+    mock_lipro_client.get_devices.side_effect = [
+        LiproConnectionError("catalog request failed"),
+        _ONE_DEVICE_PAGE,
+    ]
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _LOGIN_INPUT
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _MANUAL_IMPORT
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "user"
+    assert result["errors"] == {"base": "device_discovery_failed"}
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _LOGIN_INPUT
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _MANUAL_IMPORT
+    )
+    assert result["step_id"] == "select_devices"
+
+
+async def test_form_user_accepts_large_catalog_selection(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    mock_lipro_client: MagicMock,
+) -> None:
+    """Store all selected serials without splitting or truncating the list."""
+    serials = [f"03ab{i:012x}" for i in range(200)] + ["serial, with delimiter"]
+    devices = [{"serial": serial, "type": 1} for serial in serials]
+    mock_lipro_client.get_devices.side_effect = [
+        {"devices": devices[:100], "has_more": True},
+        {"devices": devices[100:200], "has_more": True},
+        {"devices": devices[200:], "has_more": False},
+    ]
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _LOGIN_INPUT
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _MANUAL_IMPORT
+    )
+    assert result["step_id"] == "select_devices"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"devices": serials}
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    assert entry.options[CONF_DEVICE_FILTER_SERIALS] == serials
+
+
+@pytest.mark.parametrize("refreshed_user_id", [0, 10002])
+async def test_form_user_keeps_account_when_catalog_refreshes_tokens(
+    hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
+    mock_lipro_client: MagicMock,
+    refreshed_user_id: int,
+) -> None:
+    """Keep the authenticated account and save the tokens rotated during discovery."""
+    mock_lipro_client.refresh_access_token.return_value = {
+        "access_token": "rotated_access",
+        "refresh_token": "rotated_refresh",
+        "user_id": refreshed_user_id,
+        "biz_id": None,
+    }
+
+    async def list_devices_after_401(**kwargs: int) -> dict[str, object]:
+        await mock_lipro_client.set_token_refresh_callback.call_args.args[0]()
+        return _ONE_DEVICE_PAGE
+
+    mock_lipro_client.get_devices.side_effect = list_devices_after_401
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _LOGIN_INPUT
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], _MANUAL_IMPORT
+    )
+    if refreshed_user_id:
+        assert result["step_id"] == "user"
+        assert result["errors"] == {"base": "invalid_response"}
+        assert not hass.config_entries.async_entries(DOMAIN)
+        return
+
+    assert result["step_id"] == "select_devices"
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"devices": ["03ab000000000001"]}
+    )
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"]["user_id"] == 10001
+    assert result["data"]["biz_id"] == "test_biz_id"
+    assert result["data"]["access_token"] == "rotated_access"
+    assert result["data"]["refresh_token"] == "rotated_refresh"
 
 
 async def test_form_invalid_auth(
@@ -120,7 +418,9 @@ async def test_form_invalid_auth(
     assert result["errors"] == {"base": "invalid_auth"}
 
 
-async def test_form_user_reuses_phone_id_across_retries(hass: HomeAssistant) -> None:
+async def test_form_user_reuses_phone_id_across_retries(
+    hass: HomeAssistant, mock_setup_entry: AsyncMock
+) -> None:
     """User flow should reuse phone_id when the user retries credentials."""
     from custom_components.lipro.core.api import LiproAuthError
 
@@ -140,6 +440,7 @@ async def test_form_user_reuses_phone_id_across_retries(hass: HomeAssistant) -> 
                 },
             ]
         )
+        mock_client.get_devices.return_value = _ONE_DEVICE_PAGE
 
         result = await hass.config_entries.flow.async_init(
             DOMAIN,
@@ -163,13 +464,16 @@ async def test_form_user_reuses_phone_id_across_retries(hass: HomeAssistant) -> 
                 CONF_PASSWORD: "testpassword",
             },
         )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], _MANUAL_IMPORT
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"devices": ["03ab000000000001"]}
+        )
         await hass.async_block_till_done()
 
         assert result["type"] is FlowResultType.CREATE_ENTRY
-        assert len(mock_client_class.call_args_list) == 2
-        phone_id_1 = mock_client_class.call_args_list[0].args[0]
-        phone_id_2 = mock_client_class.call_args_list[1].args[0]
-        assert phone_id_1 == phone_id_2
+        assert len({call.args[0] for call in mock_client_class.call_args_list}) == 1
 
 
 async def test_form_invalid_phone_sets_field_error(hass: HomeAssistant) -> None:
@@ -210,6 +514,7 @@ async def test_form_invalid_password_sets_field_error(hass: HomeAssistant) -> No
 
 async def test_form_user_recovers_after_invalid_auth(
     hass: HomeAssistant,
+    mock_setup_entry: AsyncMock,
 ) -> None:
     """Test user flow can recover and finish after an auth error."""
     with patch(
@@ -228,7 +533,6 @@ async def test_form_user_recovers_after_invalid_auth(
                 },
             ]
         )
-
         result = await hass.config_entries.flow.async_init(
             DOMAIN, context={"source": config_entries.SOURCE_USER}
         )
@@ -250,12 +554,16 @@ async def test_form_user_recovers_after_invalid_auth(
                 CONF_PASSWORD: "correctpassword",
             },
         )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "import_all"}
+        )
         await hass.async_block_till_done()
 
         assert result["type"] is FlowResultType.CREATE_ENTRY
         assert result["title"] == "Lipro (138****0000)"
         assert result["data"]["access_token"] == "test_access_token"
         assert mock_client.login.await_count == 2
+        mock_client.get_devices.assert_not_awaited()
 
 
 async def test_form_cannot_connect(

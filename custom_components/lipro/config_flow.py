@@ -2,23 +2,30 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 import logging
+from typing import cast
 import uuid
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.const import CONF_DEVICES
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .const.base import DOMAIN
 from .const.config import (
     CONF_COMMAND_RESULT_VERIFY,
+    CONF_DEVICE_FILTER_DID_MODE,
+    CONF_DEVICE_FILTER_SERIALS,
     CONF_PHONE,
     DEFAULT_COMMAND_RESULT_VERIFY,
+    DEVICE_FILTER_MODE_INCLUDE,
 )
-from .core import LiproAuthManager, LiproProtocolFacade
-from .core.auth import AuthSessionSnapshot
+from .core import LiproApiError, LiproAuthManager, LiproProtocolFacade
+from .core.auth import AuthBootstrapSeed, AuthSessionSnapshot
 from .core.utils.log_safety import safe_error_placeholder
 from .flow.credentials import mask_phone_for_title as _mask_phone_for_title
+from .flow.device_selection import DeviceImport, async_load_device_choices
 from .flow.login import (
     ConfigEntryLoginProjection,
     async_do_hashed_login as _async_do_hashed_login,
@@ -28,6 +35,7 @@ from .flow.options_flow import LiproOptionsFlow
 from .flow.schemas import (
     STEP_REAUTH_DATA_SCHEMA,
     STEP_USER_DATA_SCHEMA,
+    build_device_selection_schema,
     build_reconfigure_data_schema as _build_reconfigure_data_schema,
 )
 from .flow.step_handlers import (
@@ -55,6 +63,7 @@ class LiproConfigFlow(ConfigFlow, domain=DOMAIN):
     MINOR_VERSION = 1
 
     _user_flow_phone_id: str | None = None
+    _device_import: DeviceImport | None = None
 
     @staticmethod
     @callback
@@ -107,20 +116,22 @@ class LiproConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def _show_user_form(self, errors: dict[str, str]) -> ConfigFlowResult:
         """Show the initial user form."""
+        self._device_import = None
         return self.async_show_form(
             step_id="user",
             data_schema=STEP_USER_DATA_SCHEMA,
             errors=errors,
+            last_step=False,
         )
 
-    async def _async_create_user_entry(
+    async def _async_prepare_device_import(
         self,
         submission: UserFlowSubmission,
         *,
         phone_id: str,
         auth_session: AuthSessionSnapshot,
     ) -> ConfigFlowResult:
-        """Create one new config entry from a successful user-step login."""
+        """Validate the account and offer a choice of import modes."""
         entry_login, entry_data = self._entry_data_from_auth_session(
             auth_session,
             phone=submission.phone,
@@ -130,12 +141,117 @@ class LiproConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         await self.async_set_unique_id(f"lipro_{entry_login.user_id}")
         self._abort_if_unique_id_configured()
+        self._device_import = DeviceImport(
+            entry_data=entry_data,
+            auth_seed=AuthBootstrapSeed(
+                phone=submission.phone,
+                phone_id=phone_id,
+                access_token=entry_login.access_token,
+                refresh_token=entry_login.refresh_token,
+                user_id=entry_login.user_id,
+                expires_at=auth_session.expires_at,
+                biz_id=entry_login.biz_id,
+            ),
+        )
+        return await self.async_step_import_mode()
+
+    async def async_step_import_mode(
+        self, user_input: dict[str, object] | None = None
+    ) -> ConfigFlowResult:
+        """Offer all-device import or manual selection."""
+        return self.async_show_menu(
+            step_id="import_mode",
+            menu_options=["import_all", "select_devices"],
+        )
+
+    def _create_user_entry(
+        self, pending_import: DeviceImport, serials: list[str] | None = None
+    ) -> ConfigFlowResult:
+        """Create the entry with a device filter only for a manual selection."""
+        self._abort_if_unique_id_configured()
+        options: dict[str, object] = {
+            CONF_COMMAND_RESULT_VERIFY: DEFAULT_COMMAND_RESULT_VERIFY
+        }
+        if serials is not None:
+            options[CONF_DEVICE_FILTER_DID_MODE] = DEVICE_FILTER_MODE_INCLUDE
+            options[CONF_DEVICE_FILTER_SERIALS] = list(dict.fromkeys(serials))
         return self.async_create_entry(
-            title=f"Lipro ({_mask_phone_for_title(submission.phone)})",
-            data=entry_data,
-            options={
-                CONF_COMMAND_RESULT_VERIFY: DEFAULT_COMMAND_RESULT_VERIFY,
-            },
+            title=f"Lipro ({_mask_phone_for_title(pending_import.auth_seed.phone)})",
+            data=pending_import.entry_data,
+            options=options,
+        )
+
+    async def async_step_import_all(
+        self, user_input: dict[str, object] | None = None
+    ) -> ConfigFlowResult:
+        """Create an unfiltered entry using the normal runtime setup."""
+        if self._device_import is None:
+            raise RuntimeError("Device import state was not prepared")
+        return self._create_user_entry(self._device_import)
+
+    async def _async_prepare_device_selection(
+        self, pending_import: DeviceImport
+    ) -> ConfigFlowResult:
+        """Load the catalog when the user chooses manual selection."""
+        auth_seed = pending_import.auth_seed
+        try:
+            boot_context = build_headless_boot_context(
+                auth_seed,
+                async_get_clientsession(self.hass),
+                protocol_factory=LiproProtocolFacade,
+                auth_manager_factory=LiproAuthManager,
+            )
+            devices = await async_load_device_choices(boot_context.protocol)
+            if not devices:
+                return self.async_abort(reason="no_devices")
+
+            refreshed_session = boot_context.auth_session_snapshot()
+            if refreshed_session.user_id not in (None, 0, auth_seed.user_id):
+                msg = "Device discovery changed the authenticated user"
+                raise ValueError(msg)
+            entry_login = ConfigEntryLoginProjection.from_auth_session(
+                replace(
+                    refreshed_session,
+                    user_id=auth_seed.user_id,
+                    biz_id=refreshed_session.biz_id or auth_seed.biz_id,
+                )
+            )
+        except LiproApiError as err:
+            _LOGGER.warning("Device discovery failed (%s)", safe_error_placeholder(err))
+            return self._show_user_form({"base": "device_discovery_failed"})
+        except ValueError as err:
+            errors: dict[str, str] = {}
+            self._set_invalid_auth_session_error(
+                errors, context_name="device discovery", err=err
+            )
+            return self._show_user_form(errors)
+
+        pending_import.entry_data.update(entry_login.to_session_data())
+        pending_import.devices = devices
+        return await self.async_step_select_devices()
+
+    async def async_step_select_devices(
+        self, user_input: dict[str, object] | None = None
+    ) -> ConfigFlowResult:
+        """Create the entry once the user chooses which devices to import."""
+        pending_import = self._device_import
+        if pending_import is None:
+            raise RuntimeError("Device import state was not prepared")
+        if pending_import.devices is None:
+            return await self._async_prepare_device_selection(pending_import)
+
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            serials = cast("list[str]", user_input[CONF_DEVICES])
+            if serials:
+                return self._create_user_entry(pending_import, serials)
+            errors[CONF_DEVICES] = "no_device_selected"
+
+        return self.async_show_form(
+            step_id="select_devices",
+            data_schema=build_device_selection_schema(pending_import.devices),
+            errors=errors,
+            last_step=True,
         )
 
     def _show_reauth_form(

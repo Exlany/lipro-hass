@@ -186,6 +186,15 @@ class ConfigEntryLoginProjection:
             biz_id=_normalize_biz_id(auth_session.biz_id),
         )
 
+    def to_session_data(self) -> dict[str, object]:
+        """Return the config-entry fields managed by the auth session."""
+        return {
+            CONF_ACCESS_TOKEN: self.access_token,
+            CONF_REFRESH_TOKEN: self.refresh_token,
+            CONF_USER_ID: self.user_id,
+            CONF_BIZ_ID: self.biz_id,
+        }
+
     def to_entry_data(
         self,
         phone: str,
@@ -198,10 +207,7 @@ class ConfigEntryLoginProjection:
         entry_data: dict[str, object] = {
             CONF_PHONE: phone,
             CONF_PHONE_ID: phone_id,
-            CONF_ACCESS_TOKEN: self.access_token,
-            CONF_REFRESH_TOKEN: self.refresh_token,
-            CONF_USER_ID: self.user_id,
-            CONF_BIZ_ID: self.biz_id,
+            **self.to_session_data(),
         }
         return apply_entry_credential_seed_state(
             entry_data,
