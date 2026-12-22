@@ -20,10 +20,13 @@ from custom_components.lipro.core.coordinator.runtime.command.builder import (
 )
 from custom_components.lipro.core.device.heater_codec import (
     build_heater_hot_temp_command,
+    clamp_heater_hot_temp,
+    normalize_heater_hot_temp,
     pack_heater_air_out,
     pack_heater_light_state,
     pack_heater_sway,
     parse_heater_float,
+    parse_heater_int,
     unpack_heater_air_out,
     unpack_heater_light_state,
     unpack_heater_sway,
@@ -365,3 +368,294 @@ class TestAuditFixes:
             )
             == DeviceCategory.HEATER
         )
+        # Blank physical_model falls through to device_type integer, then hex, then UNKNOWN
+        assert (
+            resolve_device_category(
+                physical_model="   ",
+                iot_name="",
+                device_type=7,
+                device_type_hex="ff000001",
+            )
+            == DeviceCategory.HEATER
+        )
+        assert (
+            resolve_device_category(
+                physical_model=None,
+                iot_name="",
+                device_type=None,
+                device_type_hex="ff000002",
+            )
+            == DeviceCategory.CURTAIN
+        )
+        assert resolve_device_category() == DeviceCategory.UNKNOWN
+
+    def test_heater_codec_parser_and_normalizer_branches(self) -> None:
+        assert parse_heater_int(None) is None
+        assert parse_heater_int(True) is None
+        assert parse_heater_int(12.0) == 12
+        assert parse_heater_int(12.5) is None
+        assert parse_heater_int("   ") is None
+        assert parse_heater_int("15.0") == 15
+        assert parse_heater_int("15.5") is None
+        assert parse_heater_int("not-a-num") is None
+        assert parse_heater_int(object()) is None
+
+        assert parse_heater_float("  ") is None
+        assert parse_heater_float(object()) is None
+
+        assert normalize_heater_hot_temp(None) == 30
+        assert normalize_heater_hot_temp(38) == 38
+        assert normalize_heater_hot_temp(99) == 30
+        assert clamp_heater_hot_temp(float("nan")) == 30
+        assert clamp_heater_hot_temp(float("inf")) == 30
+
+    def test_state_accessors_edge_branches(self, make_device) -> None:
+        # Curtain moving with non-numeric / bool token and None
+        assert make_device("curtain", properties={}).state.is_moving is False
+        assert (
+            make_device("curtain", properties={"state": "true"}).state.is_moving is True
+        )
+        assert (
+            make_device("curtain", properties={"state": "false"}).state.is_moving
+            is False
+        )
+        # Explicit bool / int switch_state
+        assert (
+            make_device("heater", properties={"switch_state": True}).state.heater_is_on
+            is True
+        )
+        assert (
+            make_device("heater", properties={"switch_state": False}).state.heater_is_on
+            is False
+        )
+        assert (
+            make_device("heater", properties={"switch_state": 1}).state.heater_is_on
+            is True
+        )
+        assert (
+            make_device("heater", properties={"switch_state": 0}).state.heater_is_on
+            is False
+        )
+        assert (
+            make_device("heater", properties={"switch_state": "off"}).state.heater_is_on
+            is False
+        )
+        # Missing brightness fallback & wind_direction_degree
+        assert make_device("heater", properties={}).state.heater_light_brightness == 100
+        assert (
+            make_device(
+                "heater", properties={"sway": str(pack_heater_sway(1, degree=45))}
+            ).state.wind_direction_degree
+            == 45
+        )
+        assert make_device("heater", properties={}).state.wind_direction_degree == 0
+
+    @pytest.mark.asyncio
+    async def test_heater_packed_selects_and_climate_edge_branches(
+        self, mock_coordinator, make_device
+    ) -> None:
+        from unittest.mock import patch
+
+        from custom_components.lipro.climate import LiproHeater
+        from custom_components.lipro.select import (
+            LiproHeaterLightModeSelect,
+            LiproHeaterWindDirectionSelect,
+        )
+        from homeassistant.components.climate.const import ATTR_HVAC_MODE, HVACMode
+        from homeassistant.const import ATTR_TEMPERATURE
+
+        device = make_device(
+            "heater",
+            properties={
+                "switch_state": "1",
+                "sway": str(pack_heater_sway(1, degree=60)),
+                "light_state": str(
+                    pack_heater_light_state(1, brightness=0, fade_state=True)
+                ),
+            },
+        )
+        mock_coordinator.get_device = MagicMock(return_value=device)
+
+        wind_select = LiproHeaterWindDirectionSelect(mock_coordinator, device)
+        assert wind_select.current_option == "auto"
+        with patch.object(wind_select, "async_write_ha_state"):
+            await wind_select.async_select_option("invalid")
+            await wind_select.async_select_option("fixed")
+        assert mock_coordinator.async_send_command.call_count == 1
+
+        light_select = LiproHeaterLightModeSelect(mock_coordinator, device)
+        assert light_select.current_option == "main"
+        with patch.object(light_select, "async_write_ha_state"):
+            await light_select.async_select_option("invalid")
+            await light_select.async_select_option("night")
+        assert mock_coordinator.async_send_command.call_count == 2
+
+        # Missing & unparseable packed property snapshots
+        empty_dev = make_device("heater", properties={"sway": "bad"})
+        assert (
+            LiproHeaterWindDirectionSelect(mock_coordinator, empty_dev).current_option
+            is None
+        )
+        assert (
+            LiproHeaterLightModeSelect(mock_coordinator, empty_dev).current_option
+            is None
+        )
+
+        # Climate unsupported mode & OFF / mode-only ATTR_HVAC_MODE branches
+        heater = LiproHeater(mock_coordinator, device)
+        with patch.object(heater, "async_write_ha_state"):
+            await heater.async_set_hvac_mode(HVACMode.COOL)
+            await heater.async_set_temperature(
+                **{ATTR_TEMPERATURE: 35, ATTR_HVAC_MODE: "not_a_mode"}
+            )
+            await heater.async_set_temperature(**{ATTR_HVAC_MODE: HVACMode.OFF})
+            await heater.async_set_temperature(**{ATTR_HVAC_MODE: HVACMode.DRY})
+            await heater.async_set_temperature(
+                **{ATTR_TEMPERATURE: 35, ATTR_HVAC_MODE: "heat"}
+            )
+
+    def test_categories_state_accessors_and_mqtt_decoder_edges(
+        self, make_device
+    ) -> None:
+        from custom_components.lipro.const.categories import (
+            DeviceCategory,
+            resolve_device_category,
+        )
+        from custom_components.lipro.core.protocol.boundary import mqtt_decoder
+
+        assert resolve_device_category(physical_model="   ") == DeviceCategory.UNKNOWN
+        assert (
+            resolve_device_category(device_type_hex="ff000007") == DeviceCategory.HEATER
+        )
+        assert resolve_device_category() == DeviceCategory.UNKNOWN
+
+        assert make_device("curtain", properties={}).state.is_moving is False
+        assert make_device("curtain", properties={"moving": "yes"}).state.is_moving
+        assert make_device(
+            "heater", properties={"switch_state": True}
+        ).state.heater_is_on
+        assert not make_device(
+            "heater", properties={"switch_state": 0}
+        ).state.heater_is_on
+        assert make_device("heater", properties={"switch_state": 1}).state.heater_is_on
+        assert (
+            make_device(
+                "heater", properties={"brightness": "50"}
+            ).state.heater_light_brightness
+            == 50
+        )
+        assert (
+            make_device("heater", properties={}).state.heater_light_fade_state is False
+        )
+        assert make_device("heater", properties={}).state.wind_direction_mode == 1
+        assert make_device("heater", properties={}).state.wind_direction_degree == 0
+
+        assert mqtt_decoder.normalize_mqtt_biz_id(None) is None
+        assert mqtt_decoder.normalize_mqtt_biz_id("   ") is None
+        assert mqtt_decoder._normalize_device_id(123) is None
+        nested = {"data": {"data": {"data": {"x": 1}}}}
+        _, path = mqtt_decoder._select_message_source(nested)
+        assert path == "data.data.data"
+        assert mqtt_decoder._build_topic_fingerprint(123) == "int"
+        assert mqtt_decoder._build_message_envelope_fingerprint("bad") == "str"
+        assert (
+            mqtt_decoder._build_message_envelope_fingerprint({"foo": "bar"}) == "root"
+        )
+        assert mqtt_decoder._coerce_message_mapping(memoryview(b'{"a":1}')) == {"a": 1}
+        assert mqtt_decoder._coerce_message_mapping(b"\xff\xfe") is None
+        assert mqtt_decoder._coerce_message_mapping(" " * 70000) is None
+        assert mqtt_decoder._coerce_message_mapping("[]") is None
+        assert mqtt_decoder._build_property_fingerprint("bad") == "str"
+
+    def test_sensor_coercion_edges(self) -> None:
+        from custom_components.lipro.sensor import LiproOutletEnergySensor, LiproSensor
+
+        assert LiproSensor._coerce_float(None) is None
+        assert LiproSensor._coerce_float(True) == 1.0
+        assert LiproSensor._coerce_float(12) == 12.0
+        assert LiproSensor._coerce_float(" 3.5 ") == 3.5
+        assert LiproSensor._coerce_float("   ") is None
+        assert LiproSensor._coerce_float("bad") is None
+        assert LiproSensor._coerce_float(object()) is None
+
+        assert LiproOutletEnergySensor._safe_energy_value({"v": None}) == 0.0
+        assert LiproOutletEnergySensor._safe_energy_value({"v": True}) == 1.0
+        assert LiproOutletEnergySensor._safe_energy_value({"v": "   "}) == 0.0
+        assert LiproOutletEnergySensor._safe_energy_value({"v": "bad"}) == 0.0
+        assert LiproOutletEnergySensor._safe_energy_value({"v": object()}) == 0.0
+
+    @pytest.mark.asyncio
+    async def test_select_platform_comprehensive_coverage(
+        self, mock_coordinator, make_device
+    ) -> None:
+        from unittest.mock import AsyncMock, patch
+
+        from custom_components.lipro.select import (
+            LiproLightGearSelect,
+            LiproMappedPropertySelect,
+            _build_device_select_entities,
+        )
+
+        # Mapped property select base paths
+        class _DummySelect(LiproMappedPropertySelect):
+            _property_key = "mode"
+            _option_to_value = {"a": 1}  # noqa: RUF012
+            _value_to_option = {1: "a"}  # noqa: RUF012
+            _entity_suffix = "dummy"
+
+        dev_ok = make_device("heater", properties={"mode": "1"})
+        dummy = _DummySelect(mock_coordinator, dev_ok)
+        assert dummy._coerce_mapped_value("2") == 2
+        assert dummy._get_raw_property_value() == "1"
+        assert dummy.current_option == "a"
+        assert dummy.extra_state_attributes == {}
+        with patch.object(dummy, "async_write_ha_state"):
+            await dummy.async_select_option("bad")
+            await dummy.async_select_option("a")
+
+        dev_unknown = make_device("heater", properties={"mode": "99"})
+        dummy_u = _DummySelect(mock_coordinator, dev_unknown)
+        assert dummy_u.current_option is None
+        assert dummy_u.current_option is None  # hits dedup branch
+        assert dummy_u.extra_state_attributes
+
+        dev_none = make_device("heater", properties={})
+        dummy_n = _DummySelect(mock_coordinator, dev_none)
+        assert dummy_n.current_option is None
+
+        import json
+
+        # Light gear select paths
+        gear_dev = make_device(
+            "light",
+            properties={
+                "brightness": "50",
+                "temperature": "20",
+                "gearList": json.dumps([{"brightness": 50, "temperature": 20}, "bad"]),
+            },
+        )
+        mock_coordinator.get_device = MagicMock(return_value=gear_dev)
+        mock_coordinator.async_request_refresh = AsyncMock()
+        mock_coordinator.async_send_command = AsyncMock(return_value=True)
+        gear_select = LiproLightGearSelect(mock_coordinator, gear_dev)
+        assert gear_select._coerce_int_like("5") == 5
+        assert gear_select._extract_gear_values("bad") is None
+        assert gear_select._extract_gear_values(
+            {"brightness": 50, "temperature": 20}
+        ) == (50, 20)
+        assert gear_select._iter_valid_gear_presets()
+        assert gear_select.options == ["gear_1", "gear_2"]
+        assert gear_select.current_option == "gear_1"
+        assert gear_select.extra_state_attributes
+        with patch.object(gear_select, "async_write_ha_state"):
+            await gear_select.async_select_option("invalid")
+            await gear_select.async_select_option("gear_3")
+            await gear_select.async_select_option("gear_2")
+            await gear_select.async_select_option("gear_1")
+
+        empty_light = make_device("light", properties={"gearList": "[]"})
+        empty_gear_select = LiproLightGearSelect(mock_coordinator, empty_light)
+        assert empty_gear_select.current_option is None
+        await empty_gear_select.async_select_option("gear_1")
+
+        assert len(_build_device_select_entities(mock_coordinator, dev_ok)) == 2

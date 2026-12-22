@@ -420,7 +420,8 @@ class TestLiproHeaterEntityCommands:
             )
 
         assert mock_coordinator.async_send_command.call_count == 2
-        assert heater.hvac_mode == HVACMode.HEAT
+        heater_after = LiproHeater(mock_coordinator, device)
+        assert heater_after.hvac_mode == HVACMode.HEAT
         assert device.state.heater_target_temperature == 42
 
     @pytest.mark.asyncio

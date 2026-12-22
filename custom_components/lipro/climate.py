@@ -273,7 +273,9 @@ class LiproHeater(LiproEntity, ClimateEntity):
                 wire_props,
                 optimistic_state=optimistic_props,
             )
-            if requested_mode == HVACMode.DRY or needs_heat_mode_switch:
+            if requested_mode is not None and (
+                requested_mode == HVACMode.DRY or needs_heat_mode_switch
+            ):
                 await self.async_set_hvac_mode(requested_mode)
             return
 
