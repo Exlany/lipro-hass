@@ -151,6 +151,27 @@ def plan_command_dispatch(
             member_fallback_id=member_fallback_id,
         )
 
+    # Official SmartHome app (sb7.java -> gt1.l0) sends heater PENETRATE commands
+    # directly to the underlying member iotDeviceId on /v1/.../device/command.do
+    # rather than the /v2/.../group/command.do endpoint.
+    if device.is_group and device.capabilities.is_heater:
+        candidate = (
+            member_fallback_id.strip() if isinstance(member_fallback_id, str) else ""
+        )
+        if not candidate and len(device.mesh_group_member_ids) == 1:
+            candidate = device.mesh_group_member_ids[0].strip()
+        if (
+            candidate
+            and candidate.lower() != device.serial.strip().lower()
+            and is_valid_iot_device_id(candidate)
+        ):
+            return CommandDispatchPlan(
+                route=CommandRoute.DEVICE_DIRECT,
+                command=command,
+                properties=properties,
+                member_fallback_id=candidate,
+            )
+
     route = CommandRoute.GROUP_DIRECT
     if (
         isinstance(fallback_device_id, str)
@@ -299,9 +320,15 @@ async def _execute_device_command(
     plan: CommandDispatchPlan,
 ) -> tuple[CommandResultPayload, CommandRoute]:
     """Execute direct device command."""
+    fallback_id = (
+        plan.member_fallback_id.strip()
+        if isinstance(plan.member_fallback_id, str)
+        else ""
+    )
+    target_id = fallback_id if device.is_group and fallback_id else device.serial
     result = await _send_member_command(
         client,
-        member_id=device.serial,
+        member_id=target_id,
         device=device,
         command=plan.command,
         properties=plan.properties,
@@ -361,7 +388,7 @@ async def execute_command_dispatch(
     if plan.route == CommandRoute.PANEL_DIRECT:
         return await _execute_panel_command(client, device=device, plan=plan)
 
-    if not device.is_group:
+    if plan.route == CommandRoute.DEVICE_DIRECT or not device.is_group:
         return await _execute_device_command(client, device=device, plan=plan)
 
     return await _execute_group_command(client, device=device, plan=plan)

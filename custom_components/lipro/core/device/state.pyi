@@ -30,8 +30,14 @@ class DeviceState:
     fan_mode: int
     heater_mode: int
     wind_gear: int
+    heater_target_temperature: int
+    heater_current_temperature: float | None
+    heater_cap: int
     light_mode: int
+    heater_light_brightness: int
+    heater_light_fade_state: bool
     wind_direction_mode: int
+    wind_direction_degree: int
     aeration_gear: int
     supports_color_temp: bool
     is_connected: bool

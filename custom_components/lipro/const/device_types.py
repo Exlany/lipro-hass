@@ -5,7 +5,11 @@ from __future__ import annotations
 from typing import Final
 
 # Device type hex codes (used for API commands)
-# These are the deviceType values sent in control commands
+# These are the deviceType values sent in control commands.
+# Official SmartHome app sends "ff000001" for heaters (E3U1/E5U1);
+# DEVICE_TYPE_HEATER ("ff000007") is retained only as a legacy category constant
+# and is mapped to DEFAULT_WIRE_DEVICE_TYPE on the wire.
+DEFAULT_WIRE_DEVICE_TYPE: Final = "ff000001"
 DEVICE_TYPE_LED: Final = "ff000001"
 DEVICE_TYPE_CURTAIN: Final = "ff000002"
 DEVICE_TYPE_PANEL: Final = "ff000003"
@@ -111,6 +115,10 @@ IOT_NAME_TO_PHYSICAL_MODEL: Final = {
     "24x2": "light",  # 客厅吸顶灯A1 Pro
     "24x3": "light",  # 智能吸顶灯A1 Air
     "24x4": "light",  # 客厅吸顶灯E2S Pro
+    "25X1": "light",  # 智能吸顶灯 (from app catalog um3.java)
+    "25x1": "light",
+    "25M1": "light",  # 智能灯具 (from app catalog um3.java)
+    "25m1": "light",
     # light - downlights/spotlights (筒灯/射灯)
     "T2P4": "light",
     "T2P5": "light",
@@ -157,6 +165,8 @@ IOT_NAME_TO_PHYSICAL_MODEL: Final = {
     # heater (浴霸)
     "E3U1": "heater",
     "e3u1": "heater",  # 柔风浴霸E2 Pro (lowercase variant)
+    "E5U1": "heater",
+    "e5u1": "heater",  # 浴霸 E5U1 (from app catalog um3.java)
     # gateway (网关)
     "M2W1": "gateway",
 }

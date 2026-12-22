@@ -15,6 +15,7 @@ from homeassistant.const import (
     EntityCategory,
     UnitOfEnergy,
     UnitOfPower,
+    UnitOfTemperature,
 )
 
 from .entities.base import LiproEntity
@@ -86,6 +87,17 @@ def _build_device_sensors(
                     lambda current_coordinator, current_device: LiproBatterySensor(
                         current_coordinator,
                         current_device,
+                    ),
+                ),
+            ),
+            (
+                lambda d: d.capabilities.is_heater,
+                (
+                    lambda current_coordinator, current_device: (
+                        LiproHeaterTemperatureSensor(
+                            current_coordinator,
+                            current_device,
+                        )
                     ),
                 ),
             ),
@@ -287,3 +299,19 @@ class LiproWiFiSignalSensor(LiproSensor):
         if self.device.network_info.net_type:
             attrs["network_type"] = self.device.network_info.net_type
         return attrs
+
+
+class LiproHeaterTemperatureSensor(LiproSensor):
+    """Sensor for bathroom heater indoor ambient temperature (``temperture``)."""
+
+    _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_suggested_display_precision = 1
+    _attr_translation_key = "temperature"
+    _entity_suffix = "temperature"
+
+    @property
+    def native_value(self) -> float | None:
+        """Return indoor ambient temperature in Celsius."""
+        return self.device.state.heater_current_temperature

@@ -11,6 +11,7 @@ __all__ = [
     "is_light_category",
     "is_sensor_category",
     "is_switch_category",
+    "resolve_device_category",
 ]
 
 
@@ -61,9 +62,96 @@ def _get_device_category_map() -> dict[str, DeviceCategory]:
     }
 
 
+_PHYSICAL_MODEL_TO_CATEGORY: dict[str, DeviceCategory] = {
+    "light": DeviceCategory.LIGHT,
+    "fanLight": DeviceCategory.FAN_LIGHT,
+    "curtain": DeviceCategory.CURTAIN,
+    "doorSensor": DeviceCategory.DOOR_SENSOR,
+    "bodySensor": DeviceCategory.BODY_SENSOR,
+    "heater": DeviceCategory.HEATER,
+    "gateway": DeviceCategory.GATEWAY,
+    "switch": DeviceCategory.SWITCH,
+    "outlet": DeviceCategory.OUTLET,
+    "floorLight": DeviceCategory.LIGHT,
+    "irRemote": DeviceCategory.GATEWAY,
+}
+
+_INT_TYPE_TO_CATEGORY: dict[int, DeviceCategory] = {
+    1: DeviceCategory.LIGHT,
+    2: DeviceCategory.CURTAIN,
+    3: DeviceCategory.SWITCH,
+    4: DeviceCategory.LIGHT,
+    5: DeviceCategory.LIGHT,
+    6: DeviceCategory.LIGHT,
+    7: DeviceCategory.HEATER,
+    8: DeviceCategory.BODY_SENSOR,
+    9: DeviceCategory.FAN_LIGHT,
+    10: DeviceCategory.DOOR_SENSOR,
+    11: DeviceCategory.GATEWAY,
+}
+
+
+_PHYSICAL_MODEL_LOWER_TO_CATEGORY: dict[str, DeviceCategory] = {
+    key.lower(): value for key, value in _PHYSICAL_MODEL_TO_CATEGORY.items()
+}
+
+
+def _lookup_physical_model(model: str) -> DeviceCategory | None:
+    """Resolve a physical model string case-insensitively."""
+    cleaned = model.strip()
+    if not cleaned:
+        return None
+    return _PHYSICAL_MODEL_TO_CATEGORY.get(
+        cleaned
+    ) or _PHYSICAL_MODEL_LOWER_TO_CATEGORY.get(cleaned.lower())
+
+
 def get_device_category(device_type_hex: str) -> DeviceCategory:
     """Return the normalized host-neutral category for one device type hex."""
-    return _get_device_category_map().get(device_type_hex, DeviceCategory.UNKNOWN)
+    return _get_device_category_map().get(
+        device_type_hex.strip().lower(), DeviceCategory.UNKNOWN
+    )
+
+
+def resolve_device_category(
+    *,
+    physical_model: str | None = None,
+    iot_name: str = "",
+    device_type: int | None = None,
+    device_type_hex: str | None = None,
+) -> DeviceCategory:
+    """Resolve host-neutral category independently of wire ``deviceType`` hex.
+
+    Precedence matches official app metadata:
+    1. ``physical_model``
+    2. ``iot_name`` (via ``IOT_NAME_TO_PHYSICAL_MODEL``)
+    3. ``device_type`` integer fallback
+    4. ``device_type_hex`` fallback
+    """
+    if physical_model and (category := _lookup_physical_model(physical_model)):
+        return category
+
+    if iot_name:
+        from .device_types import IOT_NAME_TO_PHYSICAL_MODEL  # noqa: PLC0415
+
+        cleaned_iot_name = iot_name.strip()
+        normalized_model = IOT_NAME_TO_PHYSICAL_MODEL.get(
+            cleaned_iot_name
+        ) or IOT_NAME_TO_PHYSICAL_MODEL.get(cleaned_iot_name.lower())
+        if normalized_model and (category := _lookup_physical_model(normalized_model)):
+            return category
+
+    if (
+        device_type is not None
+        and not isinstance(device_type, bool)
+        and (category := _INT_TYPE_TO_CATEGORY.get(device_type))
+    ):
+        return category
+
+    if device_type_hex:
+        return get_device_category(device_type_hex)
+
+    return DeviceCategory.UNKNOWN
 
 
 def is_light_category(category: DeviceCategory) -> bool:

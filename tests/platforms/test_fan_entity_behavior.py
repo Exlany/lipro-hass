@@ -410,7 +410,7 @@ class TestLiproHeaterVentFanBehavior:
         """Vent entity should surface on-state without masking unknown gear."""
         from custom_components.lipro.fan import LiproHeaterVentFan
 
-        device = make_device("heater", properties={"aerationGear": "99"})
+        device = make_device("heater", properties={"aeration": "99"})
         mock_coordinator.get_device = MagicMock(return_value=device)
         fan = LiproHeaterVentFan(mock_coordinator, device)
 
@@ -419,10 +419,10 @@ class TestLiproHeaterVentFanBehavior:
 
     @pytest.mark.asyncio
     async def test_turn_on_default_uses_strong(self, mock_coordinator, make_device):
-        """Turning on without preset should default to strong gear."""
+        """Turning on without preset should default to strong gear via PENETRATE."""
         from custom_components.lipro.fan import LiproHeaterVentFan
 
-        device = make_device("heater", properties={"aerationGear": "0"})
+        device = make_device("heater", properties={"aeration": "0"})
         mock_coordinator.get_device = MagicMock(return_value=device)
         fan = LiproHeaterVentFan(mock_coordinator, device)
 
@@ -430,8 +430,9 @@ class TestLiproHeaterVentFanBehavior:
             await fan.async_turn_on()
 
         call_args = mock_coordinator.async_send_command.call_args
+        assert call_args[0][1] == "PENETRATE"
         properties = call_args[0][2]
-        assert any(p["key"] == "aerationGear" and p["value"] == "1" for p in properties)
+        assert any(p["key"] == "set_aeration" and p["value"] == "1" for p in properties)
 
     @pytest.mark.asyncio
     async def test_turn_on_invalid_preset_is_ignored(
@@ -440,7 +441,7 @@ class TestLiproHeaterVentFanBehavior:
         """Explicit invalid preset should not fallback to strong on turn_on."""
         from custom_components.lipro.fan import LiproHeaterVentFan
 
-        device = make_device("heater", properties={"aerationGear": "0"})
+        device = make_device("heater", properties={"aeration": "0"})
         mock_coordinator.get_device = MagicMock(return_value=device)
         fan = LiproHeaterVentFan(mock_coordinator, device)
 
@@ -453,7 +454,7 @@ class TestLiproHeaterVentFanBehavior:
         """Invalid vent preset should not fallback to strong."""
         from custom_components.lipro.fan import LiproHeaterVentFan
 
-        device = make_device("heater", properties={"aerationGear": "0"})
+        device = make_device("heater", properties={"aeration": "0"})
         mock_coordinator.get_device = MagicMock(return_value=device)
         fan = LiproHeaterVentFan(mock_coordinator, device)
 
@@ -463,10 +464,10 @@ class TestLiproHeaterVentFanBehavior:
 
     @pytest.mark.asyncio
     async def test_turn_off_sets_aeration_to_off(self, mock_coordinator, make_device):
-        """Turning off ventilation fan should set aeration gear to 0."""
+        """Turning off ventilation fan should set aeration gear to 0 via PENETRATE."""
         from custom_components.lipro.fan import LiproHeaterVentFan
 
-        device = make_device("heater", properties={"aerationGear": "1"})
+        device = make_device("heater", properties={"aeration": "1"})
         mock_coordinator.get_device = MagicMock(return_value=device)
         fan = LiproHeaterVentFan(mock_coordinator, device)
 
@@ -474,5 +475,6 @@ class TestLiproHeaterVentFanBehavior:
             await fan.async_turn_off()
 
         call_args = mock_coordinator.async_send_command.call_args
+        assert call_args[0][1] == "PENETRATE"
         properties = call_args[0][2]
-        assert any(p["key"] == "aerationGear" and p["value"] == "0" for p in properties)
+        assert any(p["key"] == "set_aeration" and p["value"] == "0" for p in properties)

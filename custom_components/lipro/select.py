@@ -12,11 +12,20 @@ from .const.properties import (
     HEATER_LIGHT_NIGHT,
     HEATER_LIGHT_OFF,
     PROP_BRIGHTNESS,
-    PROP_LIGHT_MODE,
+    PROP_HEATER_LIGHT_STATE,
+    PROP_HEATER_SET_SWAY,
+    PROP_HEATER_SWAY,
     PROP_TEMPERATURE,
-    PROP_WIND_DIRECTION_MODE,
     WIND_DIRECTION_AUTO,
     WIND_DIRECTION_FIX,
+)
+from .core.device.heater_codec import (
+    HEATER_MAX_LIGHT_BRIGHTNESS,
+    pack_heater_light_state,
+    pack_heater_sway,
+    parse_heater_int,
+    unpack_heater_light_state,
+    unpack_heater_sway,
 )
 from .entities.base import LiproEntity
 from .helpers.platform import (
@@ -184,26 +193,99 @@ class LiproMappedPropertySelect(LiproSelect):
         await self.async_change_state({self._property_key: value})
 
 
-class LiproHeaterWindDirectionSelect(LiproMappedPropertySelect):
-    """Select entity for heater wind direction mode."""
+class _LiproPackedHeaterSelect(LiproMappedPropertySelect):
+    """Shared base for bit-packed heater select entities."""
+
+    def _unpack_option_value(self, raw_int: int) -> int:
+        """Extract the discrete option integer from a bit-packed wire value."""
+        raise NotImplementedError
+
+    def _mapped_snapshot(self) -> MappedPropertySnapshot:
+        """Decode a bit-packed heater wire property into a mapped snapshot."""
+        raw_value = self.device.properties.get(self._property_key)
+        if raw_value is None:
+            return MappedPropertySnapshot(
+                raw_value=None, normalized_value=None, option=None
+            )
+        parsed_int = parse_heater_int(raw_value)
+        if parsed_int is None or parsed_int < 0:
+            return MappedPropertySnapshot(
+                raw_value=raw_value, normalized_value=None, option=None
+            )
+        mode = self._unpack_option_value(parsed_int)
+        return MappedPropertySnapshot(
+            raw_value=raw_value,
+            normalized_value=mode,
+            option=self._value_to_option.get(mode),
+        )
+
+    def _resolve_option_value(self, option: str) -> int | None:
+        """Map an option name to its wire enum value or log a warning."""
+        value = self._option_to_value.get(option)
+        if value is None:
+            _LOGGER.warning(
+                "Ignoring unsupported %s option %r for %s",
+                self._property_key,
+                option,
+                self.device.name,
+            )
+        return value
+
+
+class LiproHeaterWindDirectionSelect(_LiproPackedHeaterSelect):
+    """Select entity for heater wind direction mode (packed in ``sway``/``set_sway``)."""
 
     _attr_options = WIND_DIRECTION_OPTIONS
     _attr_translation_key = "wind_direction"
     _entity_suffix = "wind_direction"
     _option_to_value = WIND_DIRECTION_TO_VALUE
     _value_to_option = VALUE_TO_WIND_DIRECTION
-    _property_key = PROP_WIND_DIRECTION_MODE
+    _property_key = PROP_HEATER_SWAY
+
+    def _unpack_option_value(self, raw_int: int) -> int:
+        mode, _ = unpack_heater_sway(raw_int)
+        return mode
+
+    async def async_select_option(self, option: str) -> None:
+        """Set wind direction mode via PENETRATE ``set_sway``."""
+        value = self._resolve_option_value(option)
+        if value is None:
+            return
+        packed = pack_heater_sway(value, degree=self.device.state.wind_direction_degree)
+        await self.async_penetrate_state(
+            {PROP_HEATER_SET_SWAY: packed},
+            optimistic_state={PROP_HEATER_SWAY: packed},
+        )
 
 
-class LiproHeaterLightModeSelect(LiproMappedPropertySelect):
-    """Select entity for heater light mode."""
+class LiproHeaterLightModeSelect(_LiproPackedHeaterSelect):
+    """Select entity for heater light mode (packed in ``light_state``)."""
 
     _attr_options = LIGHT_MODE_OPTIONS
     _attr_translation_key = "heater_light"
     _entity_suffix = "light_mode"
     _option_to_value = LIGHT_MODE_TO_VALUE
     _value_to_option = VALUE_TO_LIGHT_MODE
-    _property_key = PROP_LIGHT_MODE
+    _property_key = PROP_HEATER_LIGHT_STATE
+
+    def _unpack_option_value(self, raw_int: int) -> int:
+        mode, _, _ = unpack_heater_light_state(raw_int)
+        return mode
+
+    async def async_select_option(self, option: str) -> None:
+        """Set heater light mode via PENETRATE ``light_state`` preserving brightness/fade."""
+        value = self._resolve_option_value(option)
+        if value is None:
+            return
+        brightness = self.device.state.heater_light_brightness
+        if value != HEATER_LIGHT_OFF and brightness <= 0:
+            brightness = HEATER_MAX_LIGHT_BRIGHTNESS
+        packed = pack_heater_light_state(
+            value,
+            brightness=brightness,
+            fade_state=self.device.state.heater_light_fade_state,
+        )
+        await self.async_penetrate_state({PROP_HEATER_LIGHT_STATE: packed})
 
 
 class LiproLightGearSelect(LiproSelect):

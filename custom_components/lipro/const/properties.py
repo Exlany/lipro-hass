@@ -10,6 +10,7 @@ from .entity_config import DEFAULT_MAX_KELVIN, DEFAULT_MIN_KELVIN
 CMD_POWER_ON: Final = "POWER_ON"
 CMD_POWER_OFF: Final = "POWER_OFF"
 CMD_CHANGE_STATE: Final = "CHANGE_STATE"
+CMD_PENETRATE: Final = "PENETRATE"
 CMD_PANEL_CHANGE_STATE: Final = "PANEL_CHANGE_STATE"
 CMD_CURTAIN_OPEN: Final = "CURTAIN_OPEN"
 CMD_CURTAIN_CLOSE: Final = "CURTAIN_CLOSE"
@@ -55,12 +56,22 @@ PROP_FAN_GEAR: Final = "fanGear"
 PROP_FAN_MODE: Final = "fanMode"
 
 # Property keys - Heater
-PROP_HEATER_SWITCH: Final = "heaterSwitch"
-PROP_HEATER_MODE: Final = "heaterMode"
-PROP_WIND_GEAR: Final = "windGear"
-PROP_LIGHT_MODE: Final = "lightMode"
-PROP_AERATION_GEAR: Final = "aerationGear"
-PROP_WIND_DIRECTION_MODE: Final = "windDirectionMode"
+# Verified against SmartHome Android app (sb7.java, jd1.java, u33.java).
+# Heater control writes use CMD_PENETRATE ("PENETRATE").
+PROP_HEATER_SWITCH_STATE: Final = "switch_state"
+PROP_HEATER_AIR_OUT: Final = "air_out"
+PROP_HEATER_HOT_TEMP: Final = "hotTemp"
+PROP_HEATER_LIGHT_STATE: Final = "light_state"
+PROP_HEATER_AERATION: Final = "aeration"
+PROP_HEATER_SET_AERATION: Final = "set_aeration"
+PROP_HEATER_MODE_STATE: Final = "mode"
+PROP_HEATER_SET_MODE: Final = "set_mode"
+PROP_HEATER_SWAY: Final = "sway"
+PROP_HEATER_SET_SWAY: Final = "set_sway"
+# Firmware MQTT telemetry reports indoor room temperature under the misspelled key
+# "temperture". Never alias to "temperature" (which is lighting color temperature).
+PROP_HEATER_AMBIENT_TEMP: Final = "temperture"
+PROP_HEATER_CAP: Final = "heaterCap"
 
 # Property keys - Sensor
 PROP_DOOR_OPEN: Final = "doorOpen"
@@ -103,6 +114,19 @@ HEATER_MODE_DEFAULT: Final = 0
 HEATER_MODE_DEMIST: Final = 1
 HEATER_MODE_DRY: Final = 2
 HEATER_MODE_GENTLE_WIND: Final = 3
+
+# Heater wind gears (packed into upper byte of air_out: (wind_gear << 8) | hot_temp)
+HEATER_WIND_GEAR_OFF: Final = 0
+HEATER_WIND_GEAR_HOT_STRONG: Final = 1
+HEATER_WIND_GEAR_HOT_WEAK: Final = 2
+HEATER_WIND_GEAR_HOT_AUTO: Final = 3
+HEATER_WIND_GEAR_NATURE_STRONG: Final = 4
+HEATER_WIND_GEAR_NATURE_WEAK: Final = 5
+
+# Heater target temperature bounds (Celsius, verified in sb7.java)
+HEATER_MIN_TEMP_CELSIUS: Final = 30
+HEATER_MAX_TEMP_CELSIUS: Final = 45
+HEATER_DEFAULT_TEMP_CELSIUS: Final = 30
 
 # Light modes for heater
 HEATER_LIGHT_OFF: Final = 0

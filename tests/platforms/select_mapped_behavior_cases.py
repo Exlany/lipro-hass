@@ -10,7 +10,7 @@ import pytest
 def _build_heater_light_mode_select(mock_coordinator, make_device, raw_value: object):
     from custom_components.lipro.select import LiproHeaterLightModeSelect
 
-    device = make_device("heater", properties={"lightMode": raw_value})
+    device = make_device("heater", properties={"light_state": raw_value})
     mock_coordinator.devices = {device.serial: device}
     mock_coordinator.get_device = lambda serial: mock_coordinator.devices.get(serial)
     return LiproHeaterLightModeSelect(mock_coordinator, device), device
@@ -26,10 +26,14 @@ class TestSelectMappedBehavior:
         make_device,
     ) -> None:
         """Mapped select should ignore unsupported options instead of forcing defaults."""
+        from custom_components.lipro.core.device.heater_codec import (
+            pack_heater_light_state,
+        )
+
         select, _device = _build_heater_light_mode_select(
             mock_coordinator,
             make_device,
-            "1",
+            str(pack_heater_light_state(1)),
         )
 
         with patch.object(select, "async_write_ha_state"):
@@ -43,16 +47,17 @@ class TestSelectMappedBehavior:
         make_device,
     ) -> None:
         """Mapped select current option should surface unknown raw values."""
+        unknown_packed = str(99 << 16)
         select, _device = _build_heater_light_mode_select(
             mock_coordinator,
             make_device,
-            "99",
+            unknown_packed,
         )
 
         assert select.current_option is None
         assert select.extra_state_attributes == {
-            "property_key": "lightMode",
-            "raw_value": "99",
+            "property_key": "light_state",
+            "raw_value": unknown_packed,
         }
 
     def test_mapped_select_unknown_value_recovery_clears_debug_attributes(
@@ -61,20 +66,25 @@ class TestSelectMappedBehavior:
         make_device,
     ) -> None:
         """Known values should clear the temporary unknown-value observability payload."""
+        from custom_components.lipro.core.device.heater_codec import (
+            pack_heater_light_state,
+        )
+
+        unknown_packed = str(99 << 16)
         select, device = _build_heater_light_mode_select(
             mock_coordinator,
             make_device,
-            "99",
+            unknown_packed,
         )
 
         initial_option = select.current_option
         assert initial_option is None
         assert select.extra_state_attributes == {
-            "property_key": "lightMode",
-            "raw_value": "99",
+            "property_key": "light_state",
+            "raw_value": unknown_packed,
         }
 
-        device.properties["lightMode"] = "1"
+        device.properties["light_state"] = str(pack_heater_light_state(1))
 
         assert select.current_option == "main"
         assert select.extra_state_attributes == {}
@@ -93,6 +103,6 @@ class TestSelectMappedBehavior:
 
         assert select.current_option is None
         assert select.extra_state_attributes == {
-            "property_key": "lightMode",
+            "property_key": "light_state",
             "raw_value": "   ",
         }

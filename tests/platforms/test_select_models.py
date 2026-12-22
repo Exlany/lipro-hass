@@ -11,22 +11,26 @@ class TestLiproHeaterWindDirectionSelect:
     def test_wind_direction_auto(self, make_device):
         """Test wind direction mode is auto."""
         from custom_components.lipro.const.properties import WIND_DIRECTION_AUTO
+        from custom_components.lipro.core.device.heater_codec import pack_heater_sway
 
         device = make_device(
             "heater",
-            properties={"windDirectionMode": str(WIND_DIRECTION_AUTO)},
+            properties={"sway": str(pack_heater_sway(WIND_DIRECTION_AUTO, degree=45))},
         )
         assert device.wind_direction_mode == WIND_DIRECTION_AUTO
+        assert device.wind_direction_degree == 45
 
     def test_wind_direction_fixed(self, make_device):
         """Test wind direction mode is fixed."""
         from custom_components.lipro.const.properties import WIND_DIRECTION_FIX
+        from custom_components.lipro.core.device.heater_codec import pack_heater_sway
 
         device = make_device(
             "heater",
-            properties={"windDirectionMode": str(WIND_DIRECTION_FIX)},
+            properties={"sway": str(pack_heater_sway(WIND_DIRECTION_FIX, degree=90))},
         )
         assert device.wind_direction_mode == WIND_DIRECTION_FIX
+        assert device.wind_direction_degree == 90
 
     def test_wind_direction_default(self, make_device):
         """Test wind direction mode default is 1 (auto)."""
@@ -62,30 +66,46 @@ class TestLiproHeaterLightModeSelect:
     def test_light_mode_off(self, make_device):
         """Test light mode is off."""
         from custom_components.lipro.const.properties import HEATER_LIGHT_OFF
+        from custom_components.lipro.core.device.heater_codec import (
+            pack_heater_light_state,
+        )
 
         device = make_device(
             "heater",
-            properties={"lightMode": str(HEATER_LIGHT_OFF)},
+            properties={"light_state": str(pack_heater_light_state(HEATER_LIGHT_OFF))},
         )
         assert device.light_mode == HEATER_LIGHT_OFF
 
     def test_light_mode_main(self, make_device):
         """Test light mode is main."""
         from custom_components.lipro.const.properties import HEATER_LIGHT_MAIN
+        from custom_components.lipro.core.device.heater_codec import (
+            pack_heater_light_state,
+        )
 
         device = make_device(
             "heater",
-            properties={"lightMode": str(HEATER_LIGHT_MAIN)},
+            properties={
+                "light_state": str(
+                    pack_heater_light_state(HEATER_LIGHT_MAIN, brightness=80)
+                )
+            },
         )
         assert device.light_mode == HEATER_LIGHT_MAIN
+        assert device.heater_light_brightness == 80
 
     def test_light_mode_night(self, make_device):
         """Test light mode is night."""
         from custom_components.lipro.const.properties import HEATER_LIGHT_NIGHT
+        from custom_components.lipro.core.device.heater_codec import (
+            pack_heater_light_state,
+        )
 
         device = make_device(
             "heater",
-            properties={"lightMode": str(HEATER_LIGHT_NIGHT)},
+            properties={
+                "light_state": str(pack_heater_light_state(HEATER_LIGHT_NIGHT))
+            },
         )
         assert device.light_mode == HEATER_LIGHT_NIGHT
 
@@ -230,12 +250,14 @@ class TestSelectConstants:
     def test_property_constants(self):
         """Test property constants."""
         from custom_components.lipro.const.properties import (
-            PROP_LIGHT_MODE,
-            PROP_WIND_DIRECTION_MODE,
+            PROP_HEATER_LIGHT_STATE,
+            PROP_HEATER_SET_SWAY,
+            PROP_HEATER_SWAY,
         )
 
-        assert PROP_LIGHT_MODE == "lightMode"
-        assert PROP_WIND_DIRECTION_MODE == "windDirectionMode"
+        assert PROP_HEATER_LIGHT_STATE == "light_state"
+        assert PROP_HEATER_SWAY == "sway"
+        assert PROP_HEATER_SET_SWAY == "set_sway"
 
 
 class TestSelectDeviceDetection:

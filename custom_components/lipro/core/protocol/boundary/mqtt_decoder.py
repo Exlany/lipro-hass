@@ -45,6 +45,7 @@ _MQTT_PROPERTY_GROUPS = (
     "switchs",
     "outlet",
     "curtain",
+    "heater",
     "gateway",
 )
 _NOISE_VALUES = frozenset({"-1", ""})

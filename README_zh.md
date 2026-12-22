@@ -9,7 +9,7 @@
 `lipro-hass` 用于将 Lipro 智能家居设备接入 Home Assistant，通过 Lipro 云端服务实现对灯光、窗帘、风扇、开关、插座、浴霸、传感器及固件更新的统一控制与状态同步。
 
 - **最低支持 Home Assistant 版本：** `2026.10.4`
-- **当前集成版本：** `1.0.5`
+- **当前集成版本：** `1.1.0`
 
 ## 核心特性
 
@@ -60,7 +60,7 @@ wget -qO- https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh | 
 如需固定安装指定版本，可传入 Release Tag：
 
 ```bash
-ARCHIVE_TAG=v1.0.5 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
+ARCHIVE_TAG=v1.1.0 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
 ```
 
 ### 方式三：手动安装

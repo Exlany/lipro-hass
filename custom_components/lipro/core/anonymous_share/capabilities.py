@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING, Any, Final
 
 from ...const.properties import (
     PROP_ACTIVATED,
-    PROP_AERATION_GEAR,
     PROP_BATTERY,
     PROP_BODY_REACTIVE,
     PROP_BRIGHTNESS,
@@ -16,13 +15,15 @@ from ...const.properties import (
     PROP_FAN_GEAR,
     PROP_FAN_MODE,
     PROP_FOCUS_MODE,
-    PROP_HEATER_MODE,
-    PROP_LIGHT_MODE,
+    PROP_HEATER_AERATION,
+    PROP_HEATER_AIR_OUT,
+    PROP_HEATER_AMBIENT_TEMP,
+    PROP_HEATER_LIGHT_STATE,
+    PROP_HEATER_MODE_STATE,
     PROP_POSITION,
     PROP_SLEEP_AID_ENABLE,
     PROP_TEMPERATURE,
     PROP_WAKE_UP_ENABLE,
-    PROP_WIND_GEAR,
 )
 
 if TYPE_CHECKING:
@@ -52,10 +53,11 @@ _SENSOR_PROPERTY_CAPABILITIES: Final[tuple[tuple[str, str], ...]] = (
 )
 
 _HEATER_PROPERTY_CAPABILITIES: Final[tuple[tuple[str, str], ...]] = (
-    (PROP_HEATER_MODE, "heater_mode"),
-    (PROP_WIND_GEAR, "wind_speed"),
-    (PROP_AERATION_GEAR, "aeration"),
-    (PROP_LIGHT_MODE, "heater_light"),
+    (PROP_HEATER_MODE_STATE, "heater_mode"),
+    (PROP_HEATER_AIR_OUT, "wind_speed"),
+    (PROP_HEATER_AERATION, "aeration"),
+    (PROP_HEATER_LIGHT_STATE, "heater_light"),
+    (PROP_HEATER_AMBIENT_TEMP, "temperature"),
 )
 
 _MOTION_SENSOR_TRIGGER_PROPERTIES: Final[frozenset[str]] = frozenset(

@@ -3,12 +3,24 @@
 from __future__ import annotations
 
 from time import monotonic
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
+from ....command.result_policy import should_skip_immediate_post_refresh
 from ...types import CommandTrace
 
 if TYPE_CHECKING:
     from ....device import LiproDevice
+
+_SLIDER_LIKE_PROPERTIES: Final[frozenset[str]] = frozenset(
+    {
+        "brightness",
+        "temperature",
+        "colorTemperature",
+        "fanGear",
+        "position",
+        "hotTemp",
+    }
+)
 
 
 class CommandBuilder:
@@ -68,19 +80,11 @@ class CommandBuilder:
         Returns:
             True if immediate refresh should be skipped
         """
-        if command.upper() != "CHANGE_STATE" or not properties:
-            return False
-
-        slider_properties = frozenset(
-            {"brightness", "colorTemperature", "fanGear", "position"}
+        return should_skip_immediate_post_refresh(
+            command=command,
+            properties=properties,
+            slider_like_properties=_SLIDER_LIKE_PROPERTIES,
         )
-
-        for prop in properties:
-            key = prop.get("key")
-            if isinstance(key, str) and key in slider_properties:
-                return True
-
-        return False
 
 
 __all__ = ["CommandBuilder"]
