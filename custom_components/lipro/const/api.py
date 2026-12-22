@@ -26,8 +26,12 @@ FLYME_OAUTH_AUTHORIZE_URL: Final = (
 PATH_REFRESH_TOKEN: Final = "/v1/user/token/refresh.do"
 PATH_FETCH_DEVICES: Final = "/v1/user/index.do"
 PATH_GET_PRODUCT_CONFIGS: Final = "/v1/iot/product/index/list.do"
+PATH_QUERY_PRODUCT_FAQ: Final = "/v1/iot/product/faq/list.do"
 PATH_GET_PHYSICAL_MODELS: Final = "/v1/iot/physical/model/list.do"
 PATH_GET_CLOUD_CONFIG: Final = "/v1/cloud/config/get.do"
+PATH_GET_ROOMS: Final = "/v1/user/room/list.do"
+PATH_GET_ACCOUNT_INFO: Final = "/v1/user/token/get-account-info.do"
+PATH_QUERY_GROUP_MERGE_INFO: Final = "/v1/user/group/merge/info.do"
 
 # API paths - IoT
 PATH_SEND_COMMAND: Final = "/app/oauth/api/v1/user/control/device/command.do"
@@ -49,6 +53,12 @@ PATH_GET_CITY: Final = "/app/oauth/api/v1/loc/getCity.do"
 PATH_QUERY_USER_CLOUD: Final = "/app/oauth/api/v1/user/query/query-user-cloud.do"
 PATH_QUERY_OTA_INFO: Final = "/app/oauth/api/v1/user/query/device/ota-version.do"
 PATH_QUERY_OTA_INFO_V2: Final = "/app/oauth/api/v2/user/query/device/ota-version.do"
+PATH_QUERY_OTA_PROGRESS: Final = (
+    "/app/oauth/api/v1/user/query/device/ota-progress.do"
+)
+PATH_QUERY_DEVICE_OTA_TIME: Final = (
+    "/app/oauth/api/v1/user/query/query-device-ota-time.do"
+)
 PATH_QUERY_CONTROLLER_OTA: Final = "/app/oauth/api/v1/ble/list.do"
 PATH_QUERY_TIMER_CONTROL: Final = (
     "/app/oauth/api/v1/user/query/device/query-timer-control.do"

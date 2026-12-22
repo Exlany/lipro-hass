@@ -11,10 +11,18 @@ CMD_POWER_ON: Final = "POWER_ON"
 CMD_POWER_OFF: Final = "POWER_OFF"
 CMD_CHANGE_STATE: Final = "CHANGE_STATE"
 CMD_PENETRATE: Final = "PENETRATE"
+CMD_PENETRATE_MESH: Final = "PENETRATE_MESH"
 CMD_PANEL_CHANGE_STATE: Final = "PANEL_CHANGE_STATE"
+CMD_PANEL_TOGGLE: Final = "PANEL_TOGGLE"
+CMD_LIGHT_RHYTHM_CHANGE: Final = "LIGHT_RHYTHM_CHANGE"
+CMD_ECO_DELETE: Final = "ECO_DELETE"
 CMD_CURTAIN_OPEN: Final = "CURTAIN_OPEN"
 CMD_CURTAIN_CLOSE: Final = "CURTAIN_CLOSE"
 CMD_CURTAIN_STOP: Final = "CURTAIN_STOP"
+
+# Wire / Routing identifiers
+MESH_GROUP_ID_PREFIX: Final = "mesh_group_"
+REMOTE_CONTROLLER_WIRE_DEVICE_TYPE: Final = "ff000040"
 
 # Property keys - Common
 PROP_POWER_STATE: Final = "powerState"
@@ -32,6 +40,7 @@ PROP_UPPER_LED: Final = "upperLed"
 PROP_BOOT_LED: Final = "boot_led"
 PROP_SWITCH_GEAR_ON_REBOOT: Final = "switchGearOnReboot"
 PROP_ECO: Final = "eco"
+PROP_ECO_DEL: Final = "ecoDel"
 
 # Property keys - Natural Light (自然光灯 助眠/唤醒)
 PROP_SLEEP_AID_ENABLE: Final = "sleepAidEnable"

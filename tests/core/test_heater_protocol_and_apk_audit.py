@@ -941,3 +941,41 @@ class TestAuditFixes:
             "screen_close",
             "timer_screen_off",
         }
+
+    def test_round10_apk_command_and_api_constants(self) -> None:
+        from custom_components.lipro.const.api import (
+            PATH_GET_ACCOUNT_INFO,
+            PATH_GET_ROOMS,
+            PATH_QUERY_DEVICE_OTA_TIME,
+            PATH_QUERY_GROUP_MERGE_INFO,
+            PATH_QUERY_OTA_PROGRESS,
+            PATH_QUERY_PRODUCT_FAQ,
+        )
+        from custom_components.lipro.const.properties import (
+            CMD_ECO_DELETE,
+            CMD_LIGHT_RHYTHM_CHANGE,
+            CMD_PANEL_TOGGLE,
+            CMD_PENETRATE_MESH,
+            MESH_GROUP_ID_PREFIX,
+            PROP_ECO_DEL,
+            REMOTE_CONTROLLER_WIRE_DEVICE_TYPE,
+        )
+
+        assert CMD_PENETRATE_MESH == "PENETRATE_MESH"
+        assert CMD_PANEL_TOGGLE == "PANEL_TOGGLE"
+        assert CMD_LIGHT_RHYTHM_CHANGE == "LIGHT_RHYTHM_CHANGE"
+        assert CMD_ECO_DELETE == "ECO_DELETE"
+        assert MESH_GROUP_ID_PREFIX == "mesh_group_"
+        assert REMOTE_CONTROLLER_WIRE_DEVICE_TYPE == "ff000040"
+        assert PROP_ECO_DEL == "ecoDel"
+
+        assert PATH_QUERY_OTA_PROGRESS == (
+            "/app/oauth/api/v1/user/query/device/ota-progress.do"
+        )
+        assert PATH_QUERY_DEVICE_OTA_TIME == (
+            "/app/oauth/api/v1/user/query/query-device-ota-time.do"
+        )
+        assert PATH_GET_ROOMS == "/v1/user/room/list.do"
+        assert PATH_GET_ACCOUNT_INFO == "/v1/user/token/get-account-info.do"
+        assert PATH_QUERY_GROUP_MERGE_INFO == "/v1/user/group/merge/info.do"
+        assert PATH_QUERY_PRODUCT_FAQ == "/v1/iot/product/faq/list.do"
