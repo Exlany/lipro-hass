@@ -55,7 +55,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@eb0c6b3896f14ea099ae7b18aab3482002f6dfec
         with:
           enable-cache: true
 
@@ -200,7 +200,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@eb0c6b3896f14ea099ae7b18aab3482002f6dfec
         with:
           enable-cache: true
 
@@ -382,7 +382,7 @@ jobs:
 
       - name: Publish release assets
         if: ${{ github.event_name == 'push' || github.event.inputs.publish_assets == 'true' }}
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3
         with:
           tag_name: ${{ env.RELEASE_TAG }}
           files: |
