@@ -16,6 +16,8 @@ _PROPERTY_KEY_ALIASES: Final[dict[str, str]] = {
     # Curtain payload variants.
     "progress": "position",
     "state": "moving",
+    # SmartHome app writes misspelled "munualStartEnable" (jp1.java:2162), reads both.
+    "munualStartEnable": "manualStartEnable",
     # Diagnostics/network fields.
     "wifiSsid": "wifi_ssid",
     "wifiRssi": "wifi_rssi",

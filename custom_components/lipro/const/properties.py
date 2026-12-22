@@ -22,10 +22,16 @@ PROP_CONNECT_STATE: Final = "connectState"
 
 # Property keys - Light
 PROP_BRIGHTNESS: Final = "brightness"
+PROP_BRIGHTNESS_DECIMAL: Final = "brightnessDecimal"
 PROP_TEMPERATURE: Final = "temperature"
 PROP_FADE_STATE: Final = "fadeState"
 PROP_GEAR_LIST: Final = "gearList"
 PROP_LAST_GEAR_INDEX: Final = "lastGearIndex"
+PROP_LIGHT_RHYTHM_STATE: Final = "lightRhythmState"
+PROP_UPPER_LED: Final = "upperLed"
+PROP_BOOT_LED: Final = "boot_led"
+PROP_SWITCH_GEAR_ON_REBOOT: Final = "switchGearOnReboot"
+PROP_ECO: Final = "eco"
 
 # Property keys - Natural Light (自然光灯 助眠/唤醒)
 PROP_SLEEP_AID_ENABLE: Final = "sleepAidEnable"
@@ -34,6 +40,9 @@ PROP_WAKE_UP_ENABLE: Final = "wakeUpEnable"
 # Property keys - Floor Lamp (落地灯)
 PROP_FOCUS_MODE: Final = "focusMode"
 PROP_BODY_REACTIVE: Final = "bodyReactive"
+PROP_SEAT_SWITCH: Final = "seatSwitch"
+PROP_BEEP_SWITCH: Final = "beepSwitch"
+PROP_LDR_AUTO_SWITCH: Final = "ldrAutoSwitch"
 
 # Property keys - Switch Panel (开关面板)
 PROP_LED: Final = "led"
@@ -49,6 +58,11 @@ PROP_CHARGING: Final = "charging"
 PROP_POSITION: Final = "position"
 PROP_MOVING: Final = "moving"
 PROP_DIRECTION: Final = "direction"
+PROP_HAS_TRIP: Final = "hasTrip"
+PROP_ADJUST_TRIP: Final = "adjustTrip"
+PROP_DELETE_TRIP: Final = "deleteTrip"
+PROP_MANUAL_START_ENABLE: Final = "manualStartEnable"
+PROP_MANUAL_START_ENABLE_LEGACY: Final = "munualStartEnable"
 
 # Property keys - Fan
 PROP_FAN_ONOFF: Final = "fanOnoff"
@@ -72,6 +86,9 @@ PROP_HEATER_SET_SWAY: Final = "set_sway"
 # "temperture". Never alias to "temperature" (which is lighting color temperature).
 PROP_HEATER_AMBIENT_TEMP: Final = "temperture"
 PROP_HEATER_CAP: Final = "heaterCap"
+PROP_HEATER_OPEN_WINDOW: Final = "mOpenWindow"
+HEATER_OPEN_WINDOW_DURATION_SECONDS: Final = 900
+PROP_PRV_CONTACT: Final = "prvContact"
 
 # Property keys - Sensor
 PROP_DOOR_OPEN: Final = "doorOpen"
@@ -91,6 +108,7 @@ PROP_VERSION: Final = "version"
 PROP_MESH_ADDRESS: Final = "address"
 PROP_MESH_TYPE: Final = "meshType"
 PROP_MESH_GATEWAY: Final = "gateway"
+PROP_MESH_NODE_COUNT: Final = "meshNodeCount"
 PROP_BLE_MAC: Final = "bleMac"
 
 # Property keys - Infrared / Gateway (红外 / 网关)
