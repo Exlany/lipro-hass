@@ -853,3 +853,97 @@ class TestAuditFixes:
             phy = IOT_NAME_TO_PHYSICAL_MODEL[model]
             assert phy == "light"
             assert resolve_device_category(physical_model=phy) == DeviceCategory.LIGHT
+
+    def test_apk_api_constants_and_user_agent(self) -> None:
+        """Verify synced OkHttp user-agent and APK endpoint constants."""
+        from custom_components.lipro.const.api import (
+            FLYME_OAUTH_AUTHORIZE_URL,
+            PATH_GET_CLOUD_CONFIG,
+            PATH_GET_PHYSICAL_MODELS,
+            PATH_LOGIN_FLYME_CODE,
+            PATH_QUERY_GROUP_LIGHT_RHYTHM,
+            PATH_QUERY_RC_LIST,
+            PATH_QUERY_TIMER_CONTROL,
+            PATH_QUERY_USER_COMMON,
+            PATH_UPDATE_PANEL,
+            PATH_UPDATE_RC,
+            USER_AGENT,
+        )
+
+        assert USER_AGENT == "okhttp/5.3.2"
+        assert PATH_LOGIN_FLYME_CODE == "/v1/user/token/get.do"
+        assert "open-api.flyme.cn/oauth/authorize" in FLYME_OAUTH_AUTHORIZE_URL
+        assert PATH_GET_PHYSICAL_MODELS == "/v1/iot/physical/model/list.do"
+        assert PATH_GET_CLOUD_CONFIG == "/v1/cloud/config/get.do"
+        assert (
+            PATH_QUERY_TIMER_CONTROL
+            == "/app/oauth/api/v1/user/query/device/query-timer-control.do"
+        )
+        assert (
+            PATH_QUERY_GROUP_LIGHT_RHYTHM
+            == "/app/oauth/api/v2/user/query/device/group/light-rhythm.do"
+        )
+        assert PATH_QUERY_USER_COMMON == "/app/oauth/api/v2/user/query/user/common.do"
+        assert PATH_QUERY_RC_LIST == "/app/oauth/api/v1/user/query/devices/rc-list.do"
+        assert PATH_UPDATE_RC == "/app/oauth/api/v1/user/remote/control/update.do"
+        assert PATH_UPDATE_PANEL == "/app/oauth/api/v1/user/panel/update.do"
+
+    @pytest.mark.asyncio
+    async def test_auth_service_login_with_flyme_code(self) -> None:
+        """Verify Flyme OAuth code login calls /v1/user/token/get.do and rejects blanks."""
+        import logging
+
+        from custom_components.lipro.const.api import PATH_LOGIN_FLYME_CODE
+        from custom_components.lipro.core.api.auth_service import AuthApiService
+
+        class _FakeAuthPort:
+            def __init__(self) -> None:
+                self.access_token: str | None = None
+                self.refresh_token: str | None = None
+                self.user_id: int | None = None
+                self.biz_id: str | None = None
+                self.calls: list[tuple[str, dict[str, object], bool]] = []
+
+            async def smart_home_request(
+                self,
+                path: str,
+                data: dict[str, object],
+                require_auth: bool = True,
+                is_retry: bool = False,
+                retry_count: int = 0,
+            ) -> dict[str, object]:
+                self.calls.append((path, dict(data), require_auth))
+                return {
+                    "access_token": "acc-flyme",
+                    "refresh_token": "ref-flyme",
+                    "userId": "42",
+                    "bizId": "biz-1",
+                }
+
+            def set_tokens(
+                self,
+                access_token: str,
+                refresh_token: str,
+                user_id: int | None = None,
+                biz_id: str | None = None,
+            ) -> None:
+                self.access_token = access_token
+                self.refresh_token = refresh_token
+                self.user_id = user_id
+                self.biz_id = biz_id
+
+        port = _FakeAuthPort()
+        service = AuthApiService(port, ValueError, logging.getLogger(__name__))
+
+        with pytest.raises(ValueError, match="must not be empty"):
+            await service.login_with_flyme_code("   ")
+
+        resp = await service.login_with_flyme_code("  code-123  ")
+        assert port.calls == [(PATH_LOGIN_FLYME_CODE, {"code": "code-123"}, False)]
+        assert resp == {
+            "access_token": "acc-flyme",
+            "refresh_token": "ref-flyme",
+            "expires_in": 0,
+            "user_id": 42,
+            "biz_id": "biz-1",
+        }

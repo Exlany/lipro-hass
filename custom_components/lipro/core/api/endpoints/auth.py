@@ -23,6 +23,10 @@ class AuthEndpoints(_EndpointAdapter):
             password_is_hashed=password_is_hashed,
         )
 
+    async def login_with_flyme_code(self, code: str) -> LoginResponse:
+        """Login using a Flyme OAuth authorization code."""
+        return await self._auth_api.login_with_flyme_code(code)
+
     async def refresh_access_token(self) -> LoginResponse:
         """Refresh the access token."""
         return await self._auth_api.refresh_access_token()

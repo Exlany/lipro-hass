@@ -17,9 +17,17 @@ MERCHANT_CODE: Final = "LP0002"
 
 # API paths - Smart Home
 PATH_LOGIN: Final = "/v1/user/token/login-by-password.do"
+PATH_LOGIN_FLYME_CODE: Final = "/v1/user/token/get.do"
+FLYME_OAUTH_AUTHORIZE_URL: Final = (
+    "https://open-api.flyme.cn/oauth/authorize"
+    "?response_type=code&scope=uc_basic_info"
+    "&client_id=LABG5jq09SHTWfjOSKr5&redirect_uri=http://www.meizu.com"
+)
 PATH_REFRESH_TOKEN: Final = "/v1/user/token/refresh.do"
 PATH_FETCH_DEVICES: Final = "/v1/user/index.do"
 PATH_GET_PRODUCT_CONFIGS: Final = "/v1/iot/product/index/list.do"
+PATH_GET_PHYSICAL_MODELS: Final = "/v1/iot/physical/model/list.do"
+PATH_GET_CLOUD_CONFIG: Final = "/v1/cloud/config/get.do"
 
 # API paths - IoT
 PATH_SEND_COMMAND: Final = "/app/oauth/api/v1/user/control/device/command.do"
@@ -42,6 +50,16 @@ PATH_QUERY_USER_CLOUD: Final = "/app/oauth/api/v1/user/query/query-user-cloud.do
 PATH_QUERY_OTA_INFO: Final = "/app/oauth/api/v1/user/query/device/ota-version.do"
 PATH_QUERY_OTA_INFO_V2: Final = "/app/oauth/api/v2/user/query/device/ota-version.do"
 PATH_QUERY_CONTROLLER_OTA: Final = "/app/oauth/api/v1/ble/list.do"
+PATH_QUERY_TIMER_CONTROL: Final = (
+    "/app/oauth/api/v1/user/query/device/query-timer-control.do"
+)
+PATH_QUERY_GROUP_LIGHT_RHYTHM: Final = (
+    "/app/oauth/api/v2/user/query/device/group/light-rhythm.do"
+)
+PATH_QUERY_USER_COMMON: Final = "/app/oauth/api/v2/user/query/user/common.do"
+PATH_QUERY_RC_LIST: Final = "/app/oauth/api/v1/user/query/devices/rc-list.do"
+PATH_UPDATE_RC: Final = "/app/oauth/api/v1/user/remote/control/update.do"
+PATH_UPDATE_PANEL: Final = "/app/oauth/api/v1/user/panel/update.do"
 PATH_FETCH_BODY_SENSOR_HISTORY: Final = (
     "/app/oauth/api/v1/user/query/device/human-sensor-info.do"
 )
@@ -75,7 +93,7 @@ HEADER_NONCE: Final = "nonce"
 HEADER_SIGN: Final = "sign"
 
 # User-Agent (matches Android app's OkHttp client)
-USER_AGENT: Final = "okhttp/4.12.0"
+USER_AGENT: Final = "okhttp/5.3.2"
 
 # Content types
 CONTENT_TYPE_FORM: Final = "application/x-www-form-urlencoded"
