@@ -41,7 +41,9 @@ PROP_WAKE_UP_ENABLE: Final = "wakeUpEnable"
 PROP_FOCUS_MODE: Final = "focusMode"
 PROP_BODY_REACTIVE: Final = "bodyReactive"
 PROP_BODY_REACTIVE_LED: Final = "body_reactive_led"
-PROP_BODY_REACTIVE_DISTANCE: Final = "body_reactive_distance"  # range 2..5 (so2.java:61)
+PROP_BODY_REACTIVE_DISTANCE: Final = (
+    "body_reactive_distance"  # range 2..5 (so2.java:61)
+)
 PROP_NO_BODY_TIME: Final = "no_body_time"  # range 1..4 (so2.java:87)
 PROP_UP_ON: Final = "up_on"
 PROP_DOWN_ON: Final = "down_on"
