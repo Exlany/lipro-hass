@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Protocol
 
-from ...const.api import PATH_LOGIN, PATH_LOGIN_FLYME_CODE, PATH_REFRESH_TOKEN
+from ...const.api import PATH_LOGIN, PATH_REFRESH_TOKEN
 from ..utils.vendor_crypto import md5_compat_hexdigest
 from .types import JsonObject, JsonValue, LoginResponse
 
@@ -130,23 +130,6 @@ class AuthApiService:
 
         self._persist_session_state(result, context="Login")
         self._logger.info("Login successful")
-        return self._build_login_response()
-
-    async def login_with_flyme_code(self, code: str) -> LoginResponse:
-        """Login using a Flyme OAuth authorization code."""
-        normalized_code = code.strip()
-        if not normalized_code:
-            msg = "Flyme OAuth code must not be empty"
-            raise self._auth_error_cls(msg)
-
-        result = await self._auth_port.smart_home_request(
-            PATH_LOGIN_FLYME_CODE,
-            {"code": normalized_code},
-            require_auth=False,
-        )
-
-        self._persist_session_state(result, context="Flyme OAuth login")
-        self._logger.info("Flyme OAuth login successful")
         return self._build_login_response()
 
     async def refresh_access_token(self) -> LoginResponse:
