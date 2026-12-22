@@ -59,6 +59,8 @@ PROP_POSITION: Final = "position"
 PROP_MOVING: Final = "moving"
 PROP_DIRECTION: Final = "direction"
 PROP_HAS_TRIP: Final = "hasTrip"
+PROP_ADJUST_TRIP: Final = "adjustTrip"
+PROP_DELETE_TRIP: Final = "deleteTrip"
 PROP_MANUAL_START_ENABLE: Final = "manualStartEnable"
 PROP_MANUAL_START_ENABLE_LEGACY: Final = "munualStartEnable"
 

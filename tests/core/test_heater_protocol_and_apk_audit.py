@@ -749,9 +749,11 @@ class TestAuditFixes:
         )
         from custom_components.lipro.const.properties import (
             HEATER_OPEN_WINDOW_DURATION_SECONDS,
+            PROP_ADJUST_TRIP,
             PROP_BEEP_SWITCH,
             PROP_BOOT_LED,
             PROP_BRIGHTNESS_DECIMAL,
+            PROP_DELETE_TRIP,
             PROP_ECO,
             PROP_HAS_TRIP,
             PROP_HEATER_OPEN_WINDOW,
@@ -817,6 +819,8 @@ class TestAuditFixes:
         assert {
             PROP_BRIGHTNESS_DECIMAL,
             PROP_HAS_TRIP,
+            PROP_ADJUST_TRIP,
+            PROP_DELETE_TRIP,
             PROP_MESH_NODE_COUNT,
             PROP_LIGHT_RHYTHM_STATE,
             PROP_BEEP_SWITCH,
@@ -830,6 +834,8 @@ class TestAuditFixes:
         } == {
             "brightnessDecimal",
             "hasTrip",
+            "adjustTrip",
+            "deleteTrip",
             "meshNodeCount",
             "lightRhythmState",
             "beepSwitch",
@@ -842,12 +848,8 @@ class TestAuditFixes:
             "prvContact",
         }
 
-        # Missing APK models: T25N / T26N (switch panels) and T2S5 (light)
-        for model in ("T25N", "t25n", "T26N", "t26n"):
-            phy = IOT_NAME_TO_PHYSICAL_MODEL[model]
-            assert phy == "switch"
-            assert resolve_device_category(physical_model=phy) == DeviceCategory.SWITCH
-        for model in ("T2S5", "t2s5"):
+        # Missing APK models: T25N / T26N (oy0 light devices, NOT switch panels) and T2S5 (light)
+        for model in ("T25N", "t25n", "T26N", "t26n", "T2S5", "t2s5"):
             phy = IOT_NAME_TO_PHYSICAL_MODEL[model]
             assert phy == "light"
             assert resolve_device_category(physical_model=phy) == DeviceCategory.LIGHT
