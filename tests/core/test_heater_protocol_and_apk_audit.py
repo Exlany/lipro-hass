@@ -887,3 +887,57 @@ class TestAuditFixes:
         assert PATH_QUERY_RC_LIST == "/app/oauth/api/v1/user/query/devices/rc-list.do"
         assert PATH_UPDATE_RC == "/app/oauth/api/v1/user/remote/control/update.do"
         assert PATH_UPDATE_PANEL == "/app/oauth/api/v1/user/panel/update.do"
+
+    def test_floor_lamp_and_presence_property_constants(self) -> None:
+        """Verify dual-channel floor lamp, presence, and indicator constants from APK."""
+        from custom_components.lipro.const.properties import (
+            PROP_AUTO_LED,
+            PROP_AUTO_LED_MODE,
+            PROP_BODY_REACTIVE_DISTANCE,
+            PROP_BODY_REACTIVE_LED,
+            PROP_DOWN_BRI,
+            PROP_DOWN_ON,
+            PROP_DOWN_TEMP,
+            PROP_LED_MODE,
+            PROP_NO_BODY_TIME,
+            PROP_SCREEN_CLOSE,
+            PROP_SW_LED,
+            PROP_TIMER_SCREEN_OFF,
+            PROP_UP_BRI,
+            PROP_UP_ON,
+            PROP_UP_TEMP,
+        )
+
+        assert {
+            PROP_UP_ON,
+            PROP_DOWN_ON,
+            PROP_UP_BRI,
+            PROP_DOWN_BRI,
+            PROP_UP_TEMP,
+            PROP_DOWN_TEMP,
+            PROP_LED_MODE,
+            PROP_BODY_REACTIVE_LED,
+            PROP_BODY_REACTIVE_DISTANCE,
+            PROP_NO_BODY_TIME,
+            PROP_AUTO_LED,
+            PROP_AUTO_LED_MODE,
+            PROP_SW_LED,
+            PROP_SCREEN_CLOSE,
+            PROP_TIMER_SCREEN_OFF,
+        } == {
+            "up_on",
+            "down_on",
+            "up_bri",
+            "down_bri",
+            "up_temp",
+            "down_temp",
+            "led_mode",
+            "body_reactive_led",
+            "body_reactive_distance",
+            "no_body_time",
+            "auto_led",
+            "auto_led_mode",
+            "sw_led",
+            "screen_close",
+            "timer_screen_off",
+        }
