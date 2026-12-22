@@ -22,21 +22,49 @@ from ...const.properties import (
     HEATER_WIND_GEAR_HOT_AUTO,
     HEATER_WIND_GEAR_NATURE_WEAK,
     HEATER_WIND_GEAR_OFF,
+    PROP_BRIGHTNESS,
     PROP_HEATER_AIR_OUT,
     PROP_HEATER_HOT_TEMP,
+    PROP_HEATER_LIGHT_STATE,
     PROP_HEATER_MODE_STATE,
     PROP_HEATER_SWITCH_STATE,
 )
 
-_HEATER_CAP_HOT_TEMP_BIT = 8
+# heaterCap bitmask flags verified from SmartHome APK:
+# - bit 0 (1): light color temperature writes via CHANGE_STATE (ya4.java:60, sb7.java:4846)
+# - bit 1 (2): wind/heating mode feature gate (z39.java:41)
+# - bit 3 (8): direct hotTemp writes (sb7.java:4557)
+# - bit 4 (16): direct brightness writes (sb7.java:3245)
+# - bit 5 (32): ventilation / privacy contract tip (h33.java:78)
+HEATER_CAP_LIGHT_COLOR_TEMP = 1
+HEATER_CAP_WIND_HEAT_GATE = 2
+HEATER_CAP_DIRECT_HOT_TEMP = 8
+HEATER_CAP_DIRECT_BRIGHTNESS = 16
+HEATER_CAP_VENT_PRIVACY_TIP = 32
 _BYTE_MASK = 0xFF
 HEATER_MIN_LIGHT_BRIGHTNESS = 0
 HEATER_MAX_LIGHT_BRIGHTNESS = 100
+HEATER_MIN_SET_LIGHT_BRIGHTNESS = 1
+
+
+def _has_heater_cap_bit(heater_cap: int, bit: int) -> bool:
+    """Return whether a positive ``heaterCap`` bitmask advertises ``bit``."""
+    return heater_cap > 0 and (heater_cap & bit) != 0
+
+
+def supports_light_color_temp(heater_cap: int) -> bool:
+    """Return whether ``heaterCap`` advertises light color-temperature control."""
+    return _has_heater_cap_bit(heater_cap, HEATER_CAP_LIGHT_COLOR_TEMP)
 
 
 def supports_direct_hot_temp(heater_cap: int) -> bool:
     """Return whether ``heaterCap`` advertises direct ``hotTemp`` writes."""
-    return heater_cap > 0 and (heater_cap & _HEATER_CAP_HOT_TEMP_BIT) != 0
+    return _has_heater_cap_bit(heater_cap, HEATER_CAP_DIRECT_HOT_TEMP)
+
+
+def supports_direct_brightness(heater_cap: int) -> bool:
+    """Return whether ``heaterCap`` advertises direct ``brightness`` writes."""
+    return _has_heater_cap_bit(heater_cap, HEATER_CAP_DIRECT_BRIGHTNESS)
 
 
 def parse_heater_int(value: object) -> int | None:
@@ -193,10 +221,55 @@ def build_heater_hot_temp_command(
     return wire, optimistic
 
 
+def build_heater_light_brightness_command(
+    brightness: float,
+    *,
+    heater_cap: int = 0,
+    light_mode: int,
+    fade_state: bool = False,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Build wire + optimistic properties for setting heater light brightness.
+
+    Matches SmartHome app ``sb7.java:3245``:
+    - Clamps requested brightness into ``1..100`` (``HEATER_MIN_SET_LIGHT_BRIGHTNESS``..``100``).
+    - When ``heaterCap > 0 and (heaterCap & 16) != 0``, writes ``brightness`` directly.
+    - Otherwise writes bit-packed ``light_state = (lightMode << 16) | (brightness << 8) | fade``.
+    """
+    rounded = (
+        HEATER_MIN_SET_LIGHT_BRIGHTNESS
+        if not math.isfinite(brightness)
+        else round(brightness)
+    )
+    clamped = max(
+        HEATER_MIN_SET_LIGHT_BRIGHTNESS,
+        min(HEATER_MAX_LIGHT_BRIGHTNESS, rounded),
+    )
+    if supports_direct_brightness(heater_cap):
+        wire = {PROP_BRIGHTNESS: str(clamped)}
+        optimistic = {PROP_BRIGHTNESS: str(clamped)}
+        return wire, optimistic
+
+    packed = pack_heater_light_state(
+        light_mode,
+        brightness=clamped,
+        fade_state=fade_state,
+    )
+    wire = {PROP_HEATER_LIGHT_STATE: str(packed)}
+    optimistic = {PROP_HEATER_LIGHT_STATE: str(packed)}
+    return wire, optimistic
+
+
 __all__ = [
+    "HEATER_CAP_DIRECT_BRIGHTNESS",
+    "HEATER_CAP_DIRECT_HOT_TEMP",
+    "HEATER_CAP_LIGHT_COLOR_TEMP",
+    "HEATER_CAP_VENT_PRIVACY_TIP",
+    "HEATER_CAP_WIND_HEAT_GATE",
     "HEATER_MAX_LIGHT_BRIGHTNESS",
     "HEATER_MIN_LIGHT_BRIGHTNESS",
+    "HEATER_MIN_SET_LIGHT_BRIGHTNESS",
     "build_heater_hot_temp_command",
+    "build_heater_light_brightness_command",
     "clamp_heater_hot_temp",
     "normalize_heater_hot_temp",
     "pack_heater_air_out",
@@ -204,7 +277,9 @@ __all__ = [
     "pack_heater_sway",
     "parse_heater_float",
     "parse_heater_int",
+    "supports_direct_brightness",
     "supports_direct_hot_temp",
+    "supports_light_color_temp",
     "unpack_heater_air_out",
     "unpack_heater_light_state",
     "unpack_heater_sway",

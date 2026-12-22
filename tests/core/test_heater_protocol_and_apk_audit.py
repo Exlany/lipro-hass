@@ -492,6 +492,7 @@ class TestAuditFixes:
 
         # Missing & unparseable packed property snapshots
         empty_dev = make_device("heater", properties={"sway": "bad"})
+        mock_coordinator.get_device = MagicMock(return_value=empty_dev)
         assert (
             LiproHeaterWindDirectionSelect(mock_coordinator, empty_dev).current_option
             is None
@@ -502,6 +503,7 @@ class TestAuditFixes:
         )
 
         # Climate unsupported mode & OFF / mode-only ATTR_HVAC_MODE branches
+        mock_coordinator.get_device = MagicMock(return_value=device)
         heater = LiproHeater(mock_coordinator, device)
         with patch.object(heater, "async_write_ha_state"):
             await heater.async_set_hvac_mode(HVACMode.COOL)
@@ -553,8 +555,12 @@ class TestAuditFixes:
         assert mqtt_decoder.normalize_mqtt_biz_id(None) is None
         assert mqtt_decoder.normalize_mqtt_biz_id("   ") is None
         assert mqtt_decoder._normalize_device_id(123) is None
+        from typing import cast
+
+        from custom_components.lipro.core.api.types import JsonObject
+
         nested = {"data": {"data": {"data": {"x": 1}}}}
-        _, path = mqtt_decoder._select_message_source(nested)
+        _, path = mqtt_decoder._select_message_source(cast("JsonObject", nested))
         assert path == "data.data.data"
         assert mqtt_decoder._build_topic_fingerprint(123) == "int"
         assert mqtt_decoder._build_message_envelope_fingerprint("bad") == "str"
@@ -654,8 +660,81 @@ class TestAuditFixes:
             await gear_select.async_select_option("gear_1")
 
         empty_light = make_device("light", properties={"gearList": "[]"})
+        mock_coordinator.get_device = MagicMock(return_value=empty_light)
         empty_gear_select = LiproLightGearSelect(mock_coordinator, empty_light)
         assert empty_gear_select.current_option is None
         await empty_gear_select.async_select_option("gear_1")
 
         assert len(_build_device_select_entities(mock_coordinator, dev_ok)) == 2
+
+    def test_heater_cap_flags_light_brightness_and_new_apk_models(self) -> None:
+        from custom_components.lipro.const.categories import (
+            DeviceCategory,
+            resolve_device_category,
+        )
+        from custom_components.lipro.const.device_types import (
+            IOT_NAME_TO_PHYSICAL_MODEL,
+        )
+        from custom_components.lipro.core.device.heater_codec import (
+            HEATER_CAP_DIRECT_BRIGHTNESS,
+            HEATER_CAP_DIRECT_HOT_TEMP,
+            HEATER_CAP_LIGHT_COLOR_TEMP,
+            HEATER_CAP_VENT_PRIVACY_TIP,
+            HEATER_CAP_WIND_HEAT_GATE,
+            build_heater_light_brightness_command,
+            supports_direct_brightness,
+            supports_direct_hot_temp,
+            supports_light_color_temp,
+        )
+
+        assert (
+            HEATER_CAP_LIGHT_COLOR_TEMP,
+            HEATER_CAP_WIND_HEAT_GATE,
+            HEATER_CAP_DIRECT_HOT_TEMP,
+            HEATER_CAP_DIRECT_BRIGHTNESS,
+            HEATER_CAP_VENT_PRIVACY_TIP,
+        ) == (1, 2, 8, 16, 32)
+
+        assert not supports_light_color_temp(0)
+        assert not supports_light_color_temp(-1)
+        assert supports_light_color_temp(1)
+        assert not supports_direct_hot_temp(1)
+        assert supports_direct_hot_temp(8)
+        assert not supports_direct_brightness(8)
+        assert supports_direct_brightness(16)
+        assert supports_direct_brightness(1 | 8 | 16)
+
+        # Direct brightness path (cap & 16) with clamping
+        wire, opt = build_heater_light_brightness_command(
+            0, heater_cap=16, light_mode=1
+        )
+        assert wire == {"brightness": "1"}
+        assert opt == {"brightness": "1"}
+
+        wire, opt = build_heater_light_brightness_command(
+            150, heater_cap=16, light_mode=1
+        )
+        assert wire == {"brightness": "100"}
+        assert opt == {"brightness": "100"}
+
+        wire, opt = build_heater_light_brightness_command(
+            float("nan"), heater_cap=16, light_mode=1
+        )
+        assert wire == {"brightness": "1"}
+        assert opt == {"brightness": "1"}
+
+        # Packed light_state path (cap & 16 == 0)
+        expected_packed = str(
+            pack_heater_light_state(1, brightness=64, fade_state=True)
+        )
+        wire, opt = build_heater_light_brightness_command(
+            64, heater_cap=8, light_mode=1, fade_state=True
+        )
+        assert wire == {"light_state": expected_packed}
+        assert opt == {"light_state": expected_packed}
+
+        # Newly verified APK light models from c41.java / um3.java
+        for model in ("25b1", "26T1", "26t1", "26X2", "26x2"):
+            phy = IOT_NAME_TO_PHYSICAL_MODEL[model]
+            assert phy == "light"
+            assert resolve_device_category(physical_model=phy) == DeviceCategory.LIGHT

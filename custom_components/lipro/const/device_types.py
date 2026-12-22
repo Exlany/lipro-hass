@@ -119,6 +119,9 @@ IOT_NAME_TO_PHYSICAL_MODEL: Final = {
     "25x1": "light",
     "25M1": "light",  # 智能灯具 (from app catalog um3.java)
     "25m1": "light",
+    "25b1": "light",  # 智能灯具 (from app catalog um3.java / c41.java)
+    "26X2": "light",  # 智能吸顶灯 (from app catalog c41.java)
+    "26x2": "light",
     # light - downlights/spotlights (筒灯/射灯)
     "T2P4": "light",
     "T2P5": "light",
@@ -131,6 +134,8 @@ IOT_NAME_TO_PHYSICAL_MODEL: Final = {
     "r3p3": "light",  # 筒灯/射灯 E2 Pro
     "r3p5": "light",  # 灯带 E Pro
     "r4t2": "light",  # 明装筒灯E2 Pro
+    "26T1": "light",  # 筒灯/射灯 (from app catalog c41.java)
+    "26t1": "light",
     # light - track lights (磁吸轨道灯)
     "r3g2": "light",  # 磁吸轨道灯 S 系列 (射灯/线条灯/格栅灯)
     "r3g3": "light",  # 磁吸轨道灯单色温系列
