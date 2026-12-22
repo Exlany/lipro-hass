@@ -21,10 +21,11 @@ from .const.properties import (
     FAN_MODE_DIRECT,
     FAN_MODE_GENTLE_WIND,
     FAN_MODE_NATURAL,
-    PROP_AERATION_GEAR,
     PROP_FAN_GEAR,
     PROP_FAN_MODE,
     PROP_FAN_ONOFF,
+    PROP_HEATER_AERATION,
+    PROP_HEATER_SET_AERATION,
 )
 from .entities.base import LiproEntity
 from .helpers.platform import (
@@ -317,7 +318,10 @@ class LiproHeaterVentFan(LiproEntity, FanEntity):
                 self.device.name,
             )
             return
-        await self.async_change_state({PROP_AERATION_GEAR: aeration})
+        await self.async_penetrate_state(
+            {PROP_HEATER_SET_AERATION: aeration},
+            optimistic_state={PROP_HEATER_AERATION: aeration},
+        )
 
     async def async_turn_on(
         self,
@@ -335,7 +339,10 @@ class LiproHeaterVentFan(LiproEntity, FanEntity):
     async def async_turn_off(self, **kwargs: object) -> None:
         """Turn off the ventilation fan."""
         del kwargs
-        await self.async_change_state({PROP_AERATION_GEAR: AERATION_OFF})
+        await self.async_penetrate_state(
+            {PROP_HEATER_SET_AERATION: AERATION_OFF},
+            optimistic_state={PROP_HEATER_AERATION: AERATION_OFF},
+        )
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set the preset mode of the ventilation fan."""

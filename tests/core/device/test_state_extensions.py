@@ -216,6 +216,11 @@ class TestDeviceStateProperties:
 
     def test_heater_properties(self):
         """Test heater state properties."""
+        from custom_components.lipro.core.device.heater_codec import (
+            pack_heater_air_out,
+            pack_heater_light_state,
+        )
+
         device = LiproDevice(
             device_number=1,
             serial="03ab5ccd7cxxxxxx",
@@ -224,17 +229,26 @@ class TestDeviceStateProperties:
             iot_name="",
             physical_model="heater",
             properties={
-                "heaterSwitch": "1",
-                "heaterMode": "2",
-                "windGear": "3",
-                "lightMode": "1",
+                "switch_state": "1",
+                "mode": "2",
+                "air_out": str(pack_heater_air_out(3, 38)),
+                "light_state": str(
+                    pack_heater_light_state(1, brightness=75, fade_state=True)
+                ),
+                "temperture": "25.5",
+                "heaterCap": "8",
             },
         )
 
         assert device.heater_is_on is True
         assert device.heater_mode == 2
         assert device.wind_gear == 3
+        assert device.heater_target_temperature == 38
+        assert device.heater_current_temperature == 25.5
+        assert device.heater_cap == 8
         assert device.light_mode == 1
+        assert device.heater_light_brightness == 75
+        assert device.heater_light_fade_state is True
 
     def test_sensor_properties(self):
         """Test sensor state properties."""
@@ -415,6 +429,8 @@ class TestDeviceHeaterExtended:
 
     def test_wind_direction_mode(self):
         """Test wind direction mode property."""
+        from custom_components.lipro.core.device.heater_codec import pack_heater_sway
+
         device = LiproDevice(
             device_number=1,
             serial="03ab5ccd7cxxxxxx",
@@ -422,10 +438,11 @@ class TestDeviceHeaterExtended:
             device_type=7,
             iot_name="",
             properties={
-                "windDirectionMode": "2",
+                "sway": str(pack_heater_sway(2, degree=60)),
             },
         )
         assert device.wind_direction_mode == 2
+        assert device.wind_direction_degree == 60
 
         device_default = LiproDevice(
             device_number=2,
@@ -446,7 +463,7 @@ class TestDeviceHeaterExtended:
             device_type=7,
             iot_name="",
             properties={
-                "aerationGear": "1",
+                "aeration": "1",
             },
         )
         assert device.aeration_gear == 1
@@ -459,7 +476,7 @@ class TestDeviceHeaterExtended:
             device_type=7,
             iot_name="",
             properties={
-                "aerationGear": "0",
+                "aeration": "0",
             },
         )
         assert device_off.aeration_gear == 0

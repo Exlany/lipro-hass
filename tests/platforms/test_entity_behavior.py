@@ -231,7 +231,7 @@ class TestClimateEntityBehavior:
 
     def test_heater_mode_property(self, make_device):
         """Test heater mode property."""
-        device = make_device("heater", properties={"heaterMode": "1"})
+        device = make_device("heater", properties={"mode": "1"})
 
         assert device.heater_mode == 1
 
@@ -307,7 +307,7 @@ class TestSelectEntityBehavior:
 
     def test_heater_mode_options(self, make_device):
         """Test heater mode options."""
-        device = make_device("heater", properties={"heaterMode": "1"})
+        device = make_device("heater", properties={"mode": "1"})
 
         assert device.heater_mode == 1
 

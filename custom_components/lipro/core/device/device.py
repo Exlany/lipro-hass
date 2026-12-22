@@ -115,8 +115,18 @@ class LiproDevice:
     fan_mode = _component_property("state", "fan_mode")
     heater_mode = _component_property("state", "heater_mode")
     wind_gear = _component_property("state", "wind_gear")
+    heater_target_temperature = _component_property(
+        "state", "heater_target_temperature"
+    )
+    heater_current_temperature = _component_property(
+        "state", "heater_current_temperature"
+    )
+    heater_cap = _component_property("state", "heater_cap")
     light_mode = _component_property("state", "light_mode")
+    heater_light_brightness = _component_property("state", "heater_light_brightness")
+    heater_light_fade_state = _component_property("state", "heater_light_fade_state")
     wind_direction_mode = _component_property("state", "wind_direction_mode")
+    wind_direction_degree = _component_property("state", "wind_direction_degree")
     aeration_gear = _component_property("state", "aeration_gear")
     supports_color_temp = _component_property("state", "supports_color_temp")
     is_connected = _component_property("state", "is_connected")

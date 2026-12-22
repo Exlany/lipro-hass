@@ -2,6 +2,24 @@
 
 ## [Unreleased]（未发布）
 
+## [1.1.0] - 2026-12-22
+
+### 新增（Added）
+
+- 新增浴霸室内环境温度传感器实体（读取固件遥测字段 `temperture`，与色温字段 `temperature` 严格隔离）。
+- 浴霸气候实体支持目标温度调节（30–45 °C，自动按 `heaterCap & 8` 选择直写 `hotTemp` 或回退 `air_out`）及 `HEAT` / `FAN_ONLY` / `DRY` / `OFF` 模式切换。
+- 补充官方 App 目录新增设备型号映射：`E5U1`（浴霸）、`25X1`、`25M1`（灯具）。
+
+### 修复（Fixed）
+
+- 依据官方 SmartHome Android App 协议全面修复浴霸控制链路（#115）：
+  - 所有浴霸控制指令改用 `PENETRATE` 命令并通过标准 `deviceType="ff000001"` 下发，同时解耦内部设备分类解析避免与灯具冲突。
+  - 修复单成员 Mesh 浴霸群组走群组接口返回错误的问题，自动直连底层成员 `iotDeviceId` 执行控制。
+  - 统一实现 `air_out`、`light_state`、`sway`/`set_sway` 位打包编解码模块（`heater_codec.py`）与 `switch_state`/`mode`/`set_mode`/`aeration`/`set_aeration` 真实属性键映射。
+- 修复 MQTT 解码器遗漏 `"heater"` 属性组导致浴霸实时推送状态未更新的问题。
+- 修复窗帘 `state=3`（已停止）被误判为移动中的问题。
+- 修复 `CommandBuilder.should_skip_immediate_refresh` 对混合属性指令与 `PENETRATE` 复合属性误跳过指令后刷新的问题。
+
 ## [1.0.5] - 2026-12-18
 
 ### 新增（Added）

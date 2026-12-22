@@ -96,7 +96,7 @@ async def test_climate_async_setup_entry_and_preset_command(
     from custom_components.lipro.climate import LiproHeater, async_setup_entry
     from custom_components.lipro.const.properties import HEATER_MODE_DRY
 
-    heater = make_device("heater", serial="heater_1", properties={"heaterMode": "1"})
+    heater = make_device("heater", serial="heater_1", properties={"mode": "1"})
     mock_coordinator.set_devices(heater)
     async_add_entities = MagicMock()
 
@@ -112,8 +112,8 @@ async def test_climate_async_setup_entry_and_preset_command(
     await entities[0].async_set_preset_mode("dry")
     mock_coordinator.async_send_command.assert_awaited_with(
         heater,
-        "CHANGE_STATE",
-        [{"key": "heaterMode", "value": str(HEATER_MODE_DRY)}],
+        "PENETRATE",
+        [{"key": "set_mode", "value": str(HEATER_MODE_DRY)}],
     )
 
 

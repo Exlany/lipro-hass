@@ -15,7 +15,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from ..const.base import DOMAIN, MANUFACTURER
-from ..const.properties import CMD_CHANGE_STATE
+from ..const.properties import CMD_CHANGE_STATE, CMD_PENETRATE
 from ..core.utils.debounce import Debouncer
 from ..runtime_types import LiproRuntimeCoordinator
 
@@ -185,6 +185,37 @@ class LiproEntity(CoordinatorEntity[_EntityCoordinatorBridge]):
             For debounced sends, None (send is scheduled by debouncer).
 
         """
+        return await self._async_send_property_command(
+            CMD_CHANGE_STATE,
+            properties,
+            optimistic_state=optimistic_state,
+            debounced=debounced,
+        )
+
+    async def async_penetrate_state(
+        self,
+        properties: Mapping[str, object],
+        *,
+        optimistic_state: Mapping[str, object] | None = None,
+        debounced: bool = False,
+    ) -> bool | None:
+        """Send a PENETRATE command (used by heater devices) with normalized payload."""
+        return await self._async_send_property_command(
+            CMD_PENETRATE,
+            properties,
+            optimistic_state=optimistic_state,
+            debounced=debounced,
+        )
+
+    async def _async_send_property_command(
+        self,
+        command: str,
+        properties: Mapping[str, object],
+        *,
+        optimistic_state: Mapping[str, object] | None = None,
+        debounced: bool = False,
+    ) -> bool | None:
+        """Send a property-bearing command with normalized payload and optimistic state."""
         payload, default_optimistic = self._normalize_property_map(properties)
         optimistic: dict[str, object]
         if optimistic_state is None:
@@ -194,14 +225,14 @@ class LiproEntity(CoordinatorEntity[_EntityCoordinatorBridge]):
 
         if debounced:
             await self.async_send_command_debounced(
-                CMD_CHANGE_STATE,
+                command,
                 payload,
                 optimistic,
             )
             return None
 
         return await self.async_send_command(
-            CMD_CHANGE_STATE,
+            command,
             payload,
             optimistic,
         )

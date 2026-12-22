@@ -224,7 +224,7 @@ def should_skip_immediate_post_refresh(
     slider_like_properties: set[str] | frozenset[str],
 ) -> bool:
     """Return True when immediate refresh can be skipped for slider-like updates."""
-    if command.upper() != "CHANGE_STATE" or not properties:
+    if command.upper() not in {"CHANGE_STATE", "PENETRATE"} or not properties:
         return False
 
     property_keys = {

@@ -9,7 +9,7 @@
 `lipro-hass` integrates Lipro smart home devices into Home Assistant through the Lipro cloud service, supporting lights, curtains, fans, switches, outlets, bathroom heaters, sensors, and firmware updates.
 
 - **Minimum Home Assistant version:** `2026.10.4`
-- **Integration version:** `1.0.5`
+- **Integration version:** `1.1.0`
 
 ## Features
 
@@ -60,7 +60,7 @@ wget -qO- https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh | 
 To install a specific release tag:
 
 ```bash
-ARCHIVE_TAG=v1.0.5 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
+ARCHIVE_TAG=v1.1.0 bash <(curl -fsSL https://raw.githubusercontent.com/Exlany/lipro-hass/main/install.sh)
 ```
 
 ### Option 3: Manual Installation

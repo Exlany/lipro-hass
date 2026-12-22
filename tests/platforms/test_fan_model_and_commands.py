@@ -184,14 +184,14 @@ class TestLiproHeaterVentFan:
     """Tests for LiproHeaterVentFan entity."""
 
     def test_vent_fan_is_on(self, make_device):
-        """Test ventilation fan is on when aerationGear != 0."""
-        device = make_device("heater", properties={"aerationGear": "1"})
+        """Test ventilation fan is on when aeration != 0."""
+        device = make_device("heater", properties={"aeration": "1"})
         assert device.aeration_gear == 1
         assert device.aeration_is_on is True
 
     def test_vent_fan_is_off(self, make_device):
-        """Test ventilation fan is off when aerationGear == 0."""
-        device = make_device("heater", properties={"aerationGear": "0"})
+        """Test ventilation fan is off when aeration == 0."""
+        device = make_device("heater", properties={"aeration": "0"})
         assert device.aeration_gear == 0
         assert device.aeration_is_on is False
 
@@ -203,7 +203,7 @@ class TestLiproHeaterVentFan:
 
     def test_vent_fan_weak(self, make_device):
         """Test ventilation fan weak mode."""
-        device = make_device("heater", properties={"aerationGear": "2"})
+        device = make_device("heater", properties={"aeration": "2"})
         assert device.aeration_gear == 2
 
     def test_is_heater(self, make_device):
@@ -252,7 +252,7 @@ class TestLiproHeaterVentPresetModes:
         """Vent preset options should include the current off state."""
         from custom_components.lipro.fan import LiproHeaterVentFan
 
-        device = make_device("heater", properties={"aerationGear": "0"})
+        device = make_device("heater", properties={"aeration": "0"})
         mock_coordinator.get_device = MagicMock(return_value=device)
         fan = LiproHeaterVentFan(mock_coordinator, device)
 
