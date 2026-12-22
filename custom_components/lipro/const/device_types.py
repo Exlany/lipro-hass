@@ -141,6 +141,8 @@ IOT_NAME_TO_PHYSICAL_MODEL: Final = {
     "r3g3": "light",  # 磁吸轨道灯单色温系列
     # light - pendant lamps (吊灯)
     "T2S2": "light",
+    "T2S5": "light",  # from app catalog c41.java:351
+    "t2s5": "light",
     "21P3": "light",
     "21P1": "light",
     "21P2": "light",
@@ -160,6 +162,10 @@ IOT_NAME_TO_PHYSICAL_MODEL: Final = {
     # switch (开关面板)
     "21J8": "switch",
     "21JD": "switch",
+    "T25N": "switch",  # wall switch panel (cr6.java:133, ao5.java)
+    "t25n": "switch",
+    "T26N": "switch",  # wall switch panel (cr6.java:133, ao5.java)
+    "t26n": "switch",
     # outlet (插座)
     "21J9": "outlet",
     # curtain (窗帘)

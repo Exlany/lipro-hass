@@ -738,3 +738,116 @@ class TestAuditFixes:
             phy = IOT_NAME_TO_PHYSICAL_MODEL[model]
             assert phy == "light"
             assert resolve_device_category(physical_model=phy) == DeviceCategory.LIGHT
+
+    def test_full_apk_parity_caps_aliases_open_window_and_models(self) -> None:
+        from custom_components.lipro.const.categories import (
+            DeviceCategory,
+            resolve_device_category,
+        )
+        from custom_components.lipro.const.device_types import (
+            IOT_NAME_TO_PHYSICAL_MODEL,
+        )
+        from custom_components.lipro.const.properties import (
+            HEATER_OPEN_WINDOW_DURATION_SECONDS,
+            PROP_BEEP_SWITCH,
+            PROP_BOOT_LED,
+            PROP_BRIGHTNESS_DECIMAL,
+            PROP_ECO,
+            PROP_HAS_TRIP,
+            PROP_HEATER_OPEN_WINDOW,
+            PROP_LDR_AUTO_SWITCH,
+            PROP_LIGHT_RHYTHM_STATE,
+            PROP_MANUAL_START_ENABLE,
+            PROP_MANUAL_START_ENABLE_LEGACY,
+            PROP_MESH_NODE_COUNT,
+            PROP_PRV_CONTACT,
+            PROP_SEAT_SWITCH,
+            PROP_SWITCH_GEAR_ON_REBOOT,
+            PROP_UPPER_LED,
+        )
+        from custom_components.lipro.core.device.heater_codec import (
+            HEATER_CAP_AIR_GESTURE,
+            build_heater_open_window_command,
+            supports_air_gesture,
+            supports_vent_privacy_tip,
+            supports_wind_heat_gate,
+        )
+        from custom_components.lipro.core.utils.property_normalization import (
+            normalize_properties,
+        )
+
+        # heaterCap bit 2 (4) air gesture + remaining bit helpers
+        assert HEATER_CAP_AIR_GESTURE == 4
+        assert not supports_air_gesture(0)
+        assert not supports_air_gesture(-1)
+        assert supports_air_gesture(4)
+        assert supports_wind_heat_gate(2)
+        assert not supports_wind_heat_gate(4)
+        assert supports_vent_privacy_tip(32)
+        assert not supports_vent_privacy_tip(16)
+
+        # Open-window ventilation command (sb7.java:325)
+        assert HEATER_OPEN_WINDOW_DURATION_SECONDS == 900
+        assert build_heater_open_window_command() == (
+            {PROP_HEATER_OPEN_WINDOW: "900"},
+            {},
+        )
+        assert build_heater_open_window_command(600) == (
+            {PROP_HEATER_OPEN_WINDOW: "600"},
+            {},
+        )
+        assert build_heater_open_window_command(0) == (
+            {PROP_HEATER_OPEN_WINDOW: "1"},
+            {},
+        )
+
+        # Official device alias normalization: fanOnOff/fanOnoff & munualStartEnable
+        assert normalize_properties({"fanOnOff": "1"}) == {"fanOnoff": "1"}
+        assert normalize_properties({"fanOnOff": "0", "fanOnoff": "1"}) == {
+            "fanOnoff": "1"
+        }
+        assert normalize_properties({PROP_MANUAL_START_ENABLE_LEGACY: "1"}) == {
+            PROP_MANUAL_START_ENABLE: "1"
+        }
+        assert normalize_properties(
+            {PROP_MANUAL_START_ENABLE_LEGACY: "0", PROP_MANUAL_START_ENABLE: "1"}
+        ) == {PROP_MANUAL_START_ENABLE: "1"}
+
+        # Additional APK property constants sanity check
+        assert {
+            PROP_BRIGHTNESS_DECIMAL,
+            PROP_HAS_TRIP,
+            PROP_MESH_NODE_COUNT,
+            PROP_LIGHT_RHYTHM_STATE,
+            PROP_BEEP_SWITCH,
+            PROP_LDR_AUTO_SWITCH,
+            PROP_SEAT_SWITCH,
+            PROP_UPPER_LED,
+            PROP_BOOT_LED,
+            PROP_SWITCH_GEAR_ON_REBOOT,
+            PROP_ECO,
+            PROP_PRV_CONTACT,
+        } == {
+            "brightnessDecimal",
+            "hasTrip",
+            "meshNodeCount",
+            "lightRhythmState",
+            "beepSwitch",
+            "ldrAutoSwitch",
+            "seatSwitch",
+            "upperLed",
+            "boot_led",
+            "switchGearOnReboot",
+            "eco",
+            "prvContact",
+        }
+
+        # Missing APK models: T25N / T26N (switch panels) and T2S5 (light)
+        for model in ("T25N", "t25n", "T26N", "t26n"):
+            phy = IOT_NAME_TO_PHYSICAL_MODEL[model]
+            assert phy == "switch"
+            assert resolve_device_category(physical_model=phy) == DeviceCategory.SWITCH
+        for model in ("T2S5", "t2s5"):
+            phy = IOT_NAME_TO_PHYSICAL_MODEL[model]
+            assert phy == "light"
+            assert resolve_device_category(physical_model=phy) == DeviceCategory.LIGHT

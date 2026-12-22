@@ -19,6 +19,7 @@ from ...const.properties import (
     HEATER_MAX_TEMP_CELSIUS,
     HEATER_MIN_TEMP_CELSIUS,
     HEATER_MODE_DEFAULT,
+    HEATER_OPEN_WINDOW_DURATION_SECONDS,
     HEATER_WIND_GEAR_HOT_AUTO,
     HEATER_WIND_GEAR_NATURE_WEAK,
     HEATER_WIND_GEAR_OFF,
@@ -27,17 +28,20 @@ from ...const.properties import (
     PROP_HEATER_HOT_TEMP,
     PROP_HEATER_LIGHT_STATE,
     PROP_HEATER_MODE_STATE,
+    PROP_HEATER_OPEN_WINDOW,
     PROP_HEATER_SWITCH_STATE,
 )
 
 # heaterCap bitmask flags verified from SmartHome APK:
 # - bit 0 (1): light color temperature writes via CHANGE_STATE (ya4.java:60, sb7.java:4846)
 # - bit 1 (2): wind/heating mode feature gate (z39.java:41)
+# - bit 2 (4): air gesture sensor support (ww1.java:910, sn7.java:307)
 # - bit 3 (8): direct hotTemp writes (sb7.java:4557)
 # - bit 4 (16): direct brightness writes (sb7.java:3245)
 # - bit 5 (32): ventilation / privacy contract tip (h33.java:78)
 HEATER_CAP_LIGHT_COLOR_TEMP = 1
 HEATER_CAP_WIND_HEAT_GATE = 2
+HEATER_CAP_AIR_GESTURE = 4
 HEATER_CAP_DIRECT_HOT_TEMP = 8
 HEATER_CAP_DIRECT_BRIGHTNESS = 16
 HEATER_CAP_VENT_PRIVACY_TIP = 32
@@ -57,6 +61,16 @@ def supports_light_color_temp(heater_cap: int) -> bool:
     return _has_heater_cap_bit(heater_cap, HEATER_CAP_LIGHT_COLOR_TEMP)
 
 
+def supports_wind_heat_gate(heater_cap: int) -> bool:
+    """Return whether ``heaterCap`` advertises the wind/heating feature gate."""
+    return _has_heater_cap_bit(heater_cap, HEATER_CAP_WIND_HEAT_GATE)
+
+
+def supports_air_gesture(heater_cap: int) -> bool:
+    """Return whether ``heaterCap`` advertises air-gesture control support."""
+    return _has_heater_cap_bit(heater_cap, HEATER_CAP_AIR_GESTURE)
+
+
 def supports_direct_hot_temp(heater_cap: int) -> bool:
     """Return whether ``heaterCap`` advertises direct ``hotTemp`` writes."""
     return _has_heater_cap_bit(heater_cap, HEATER_CAP_DIRECT_HOT_TEMP)
@@ -65,6 +79,11 @@ def supports_direct_hot_temp(heater_cap: int) -> bool:
 def supports_direct_brightness(heater_cap: int) -> bool:
     """Return whether ``heaterCap`` advertises direct ``brightness`` writes."""
     return _has_heater_cap_bit(heater_cap, HEATER_CAP_DIRECT_BRIGHTNESS)
+
+
+def supports_vent_privacy_tip(heater_cap: int) -> bool:
+    """Return whether ``heaterCap`` advertises the ventilation privacy-contract tip."""
+    return _has_heater_cap_bit(heater_cap, HEATER_CAP_VENT_PRIVACY_TIP)
 
 
 def parse_heater_int(value: object) -> int | None:
@@ -259,7 +278,21 @@ def build_heater_light_brightness_command(
     return wire, optimistic
 
 
+def build_heater_open_window_command(
+    duration_seconds: int = HEATER_OPEN_WINDOW_DURATION_SECONDS,
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Build wire + optimistic properties for heater open-window ventilation.
+
+    Matches SmartHome app ``sb7.java:325``:
+    ``PENETRATE`` ``[{"key":"mOpenWindow", "value":"900"}]``.
+    """
+    clamped = max(1, int(duration_seconds))
+    wire = {PROP_HEATER_OPEN_WINDOW: str(clamped)}
+    return wire, {}
+
+
 __all__ = [
+    "HEATER_CAP_AIR_GESTURE",
     "HEATER_CAP_DIRECT_BRIGHTNESS",
     "HEATER_CAP_DIRECT_HOT_TEMP",
     "HEATER_CAP_LIGHT_COLOR_TEMP",
@@ -270,6 +303,7 @@ __all__ = [
     "HEATER_MIN_SET_LIGHT_BRIGHTNESS",
     "build_heater_hot_temp_command",
     "build_heater_light_brightness_command",
+    "build_heater_open_window_command",
     "clamp_heater_hot_temp",
     "normalize_heater_hot_temp",
     "pack_heater_air_out",
@@ -277,9 +311,12 @@ __all__ = [
     "pack_heater_sway",
     "parse_heater_float",
     "parse_heater_int",
+    "supports_air_gesture",
     "supports_direct_brightness",
     "supports_direct_hot_temp",
     "supports_light_color_temp",
+    "supports_vent_privacy_tip",
+    "supports_wind_heat_gate",
     "unpack_heater_air_out",
     "unpack_heater_light_state",
     "unpack_heater_sway",
