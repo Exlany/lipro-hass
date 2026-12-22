@@ -40,12 +40,29 @@ PROP_WAKE_UP_ENABLE: Final = "wakeUpEnable"
 # Property keys - Floor Lamp (落地灯)
 PROP_FOCUS_MODE: Final = "focusMode"
 PROP_BODY_REACTIVE: Final = "bodyReactive"
+PROP_BODY_REACTIVE_LED: Final = "body_reactive_led"
+PROP_BODY_REACTIVE_DISTANCE: Final = (
+    "body_reactive_distance"  # range 2..5 (so2.java:61)
+)
+PROP_NO_BODY_TIME: Final = "no_body_time"  # range 1..4 (so2.java:87)
+PROP_UP_ON: Final = "up_on"
+PROP_DOWN_ON: Final = "down_on"
+PROP_UP_BRI: Final = "up_bri"  # range 1..100 (mt8.java:127)
+PROP_DOWN_BRI: Final = "down_bri"  # range 1..100 (mt8.java:67)
+PROP_UP_TEMP: Final = "up_temp"  # range 0..100 (nt8.java:99)
+PROP_DOWN_TEMP: Final = "down_temp"  # range 0..100 (nt8.java:65)
+PROP_LED_MODE: Final = "led_mode"
+PROP_AUTO_LED: Final = "auto_led"
+PROP_AUTO_LED_MODE: Final = "auto_led_mode"  # range 1..3 (mw1.java:66)
+PROP_SCREEN_CLOSE: Final = "screen_close"
+PROP_TIMER_SCREEN_OFF: Final = "timer_screen_off"
 PROP_SEAT_SWITCH: Final = "seatSwitch"
 PROP_BEEP_SWITCH: Final = "beepSwitch"
 PROP_LDR_AUTO_SWITCH: Final = "ldrAutoSwitch"
 
 # Property keys - Switch Panel (开关面板)
 PROP_LED: Final = "led"
+PROP_SW_LED: Final = "sw_led"
 PROP_MEMORY: Final = "memory"
 PROP_PAIR_KEY_FULL: Final = "pairKeyFull"
 PROP_PANEL_INFO: Final = "panelInfo"
