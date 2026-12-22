@@ -2,6 +2,15 @@
 
 ## [Unreleased]（未发布）
 
+## [1.1.1] - 2026-12-22
+
+### 新增（Added）
+
+- 对齐官方 SmartHome Android APK 协议常量、属性别名与接口定义（#118、#119、#120）：
+  - 更新 `USER_AGENT` 为 `okhttp/5.3.2`，补充 `heaterCap` 位定义、开窗检测编解码及 Flyme/云端配置/定时器/节律/面板/遥控器相关接口常量。
+  - 新增落地灯、存在感应与指示灯属性常量（`up_on`/`down_on`、`up_bri`/`down_bri`、`up_temp`/`down_temp`、`body_reactive_led`/`body_reactive_distance`/`no_body_time`、`led_mode`/`auto_led`/`auto_led_mode`、`sw_led`/`screen_close`/`timer_screen_off`）。
+  - 新增已验证指令与协议标识常量（`PENETRATE_MESH`、`PANEL_TOGGLE`、`LIGHT_RHYTHM_CHANGE`、`ECO_DELETE`、`ecoDel`、`mesh_group_`、`ff000040`）以及 OTA 进度/时间、房间列表、账号信息、群组合并信息与产品 FAQ 接口常量。
+
 ## [1.1.0] - 2026-12-22
 
 ### 新增（Added）
