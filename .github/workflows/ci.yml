@@ -49,7 +49,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@7de2e473a0ea5c3b2a3b86fc1e446248e4d499fb
         with:
           enable-cache: true
 
@@ -95,7 +95,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@7de2e473a0ea5c3b2a3b86fc1e446248e4d499fb
         with:
           enable-cache: true
 
@@ -168,7 +168,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@7de2e473a0ea5c3b2a3b86fc1e446248e4d499fb
         with:
           enable-cache: true
 
@@ -308,7 +308,7 @@ jobs:
       - name: Upload coverage to Codecov
         if: github.event_name == 'push'
         continue-on-error: true
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32
         with:
           files: ./coverage.xml
           fail_ci_if_error: false
@@ -332,7 +332,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@7de2e473a0ea5c3b2a3b86fc1e446248e4d499fb
         with:
           enable-cache: true
 
@@ -396,7 +396,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@7de2e473a0ea5c3b2a3b86fc1e446248e4d499fb
         with:
           enable-cache: true
 
@@ -458,7 +458,7 @@ jobs:
           python-version: "3.14"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@621dccddd465da8a0a309cfe2c9cc368df6c91a1
+        uses: astral-sh/setup-uv@7de2e473a0ea5c3b2a3b86fc1e446248e4d499fb
         with:
           enable-cache: true
 
